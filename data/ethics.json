@@ -1,0 +1,66 @@
+{
+  "lenses": [
+    {
+      "id": "deontology",
+      "title": "Etika Hak (Deontologi)",
+      "summary": "Setiap warga memiliki hak dasar yang tidak boleh diabaikan demi kenyamanan pihak lain: pejalan kaki berhak atas trotoar yang aman, sementara PKL dan pengemudi berhak atas penghidupan yang layak.",
+      "trigger": "low_any"
+    },
+    {
+      "id": "utilitarianism",
+      "title": "Utilitarianisme",
+      "summary": "Kebijakan dinilai dari dampak manfaat terbesar bagi sebanyak mungkin orang. Kelancaran lalu lintas bagi ratusan pengguna jalan perlu ditimbang terhadap kerugian ekonomi kelompok pekerja informal.",
+      "trigger": "high_traffic"
+    },
+    {
+      "id": "distributive_justice",
+      "title": "Keadilan Distributif & Sosial",
+      "summary": "Beban penataan ruang kota tidak adil jika seluruhnya dipikul pekerja berpenghasilan rendah. Penertiban wajib disertai alternatif ruang usaha dan titik tunggu yang manusiawi.",
+      "trigger": "low_vendor"
+    },
+    {
+      "id": "care_ethics",
+      "title": "Etika Kepedulian (Care Ethics)",
+      "summary": "Tata ruang harus berpihak pada kelompok paling rentan—seperti pejalan kaki lansia, penyandang disabilitas, dan keluarga pekerja harian yang paling terdampak saat ruang gagal dikelola.",
+      "trigger": "high_pedestrian"
+    },
+    {
+      "id": "corporate_public",
+      "title": "Tanggung Jawab Publik & Korporasi",
+      "summary": "Pemerintah kota berkewajiban menyediakan prasarana jalan yang layak, sementara perusahaan platform transportasi daring turut bertanggung jawab menyesuaikan fitur titik jemput aplikasi.",
+      "trigger": "geofencing"
+    }
+  ],
+  "laws": [
+    {
+      "title": "UU No. 22 Tahun 2009 tentang Lalu Lintas dan Angkutan Jalan",
+      "detail": "Pasal 45 ayat (1) menetapkan trotoar sebagai fasilitas pendukung lalu lintas. Pasal 106 ayat (2) mewajibkan pengemudi mengutamakan keselamatan pejalan kaki. Pasal 131 ayat (1) menjamin hak pejalan kaki atas ketersediaan trotoar dan tempat penyeberangan, serta Pasal 275 ayat (1) melarang setiap orang melakukan perbuatan yang mengakibatkan gangguan pada fungsi perlengkapan jalan."
+    },
+    {
+      "title": "Permenhub No. 12 Tahun 2019 tentang Pelindungan Keselamatan Pengguna Sepeda Motor",
+      "detail": "Mengatur standar keselamatan, keamanan, kenyamanan, dan keteraturan operasional sepeda motor yang digunakan untuk kepentingan masyarakat (ojek daring), termasuk kepatuhan berhenti pada lokasi yang tidak membahayakan arus lalu lintas."
+    },
+    {
+      "title": "Perda Kota Medan No. 5 Tahun 2014 & Perda Kota Medan No. 10 Tahun 2021",
+      "detail": "Mengatur penataan dan pembinaan Pedagang Kaki Lima (penetapan zona larangan, zona bersyarat, dan lokasi binaan) serta penyelenggaraan ketentraman dan ketertiban umum pada fasilitas publik seperti trotoar dan badan jalan."
+    }
+  ],
+  "solutions": [
+    {
+      "category": "Aturan & Tata Kelola",
+      "detail": "Pendataan partisipatif bersama paguyuban PKL dan komunitas pengemudi, penegakan aturan yang konsisten, serta penyediaan sentra PKL terjangkau sebelum melakukan penertiban."
+    },
+    {
+      "category": "Tata Ruang Perkotaan",
+      "detail": "Pemisahan zona tegas antara jalur pejalan kaki berpembatas fisik, teluk (bay) khusus ojol/angkot di luar badan jalan utama, dan pengaturan jam operasi pada jam sibuk."
+    },
+    {
+      "category": "Teknologi & Platform",
+      "detail": "Penerapan geofencing titik jemput aman di aplikasi ojek daring, peringatan otomatis di area dilarang berhenti, serta kanal aduan digital titik macet berbasis data lapangan."
+    },
+    {
+      "category": "Budaya & Perilaku Warga",
+      "detail": "Edukasi pengguna jalan dan sivitas kampus untuk memesan transportasi di titik jemput resmi serta menghormati hak ruang bersama tanpa mengorbankan kelompok rentan."
+    }
+  ]
+}

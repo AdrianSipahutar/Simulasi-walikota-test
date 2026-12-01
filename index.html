@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wali Kota Sehari: Jalur Rezeki</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="app-header" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-brand">
+        <span class="badge-phase" id="hud-phase-label">Fase 1</span>
+        <strong>Wali Kota Sehari: Jalur Rezeki</strong>
+      </div>
+      <div class="hud-budget" id="hud-budget-badge">
+        <span>Sisa Anggaran:</span>
+        <strong id="hud-budget-value">6 / 6 Poin</strong>
+      </div>
+    </div>
+    <div class="meters-grid">
+      <div class="meter-card">
+        <div class="meter-head">
+          <span>🚶 Keselamatan Pejalan Kaki</span>
+          <strong id="meter-pedestrian-val">50</strong>
+        </div>
+        <div class="meter-track">
+          <div id="meter-pedestrian-bar" class="meter-fill" style="width: 50%;"></div>
+        </div>
+      </div>
+      <div class="meter-card">
+        <div class="meter-head">
+          <span>🛒 Penghasilan PKL</span>
+          <strong id="meter-vendor-val">50</strong>
+        </div>
+        <div class="meter-track">
+          <div id="meter-vendor-bar" class="meter-fill" style="width: 50%;"></div>
+        </div>
+      </div>
+      <div class="meter-card">
+        <div class="meter-head">
+          <span>🛵 Penghasilan Ojol & Angkot</span>
+          <strong id="meter-driver-val">50</strong>
+        </div>
+        <div class="meter-track">
+          <div id="meter-driver-bar" class="meter-fill" style="width: 50%;"></div>
+        </div>
+      </div>
+      <div class="meter-card">
+        <div class="meter-head">
+          <span>🚦 Kelancaran Lalu Lintas</span>
+          <strong id="meter-traffic-val">50</strong>
+        </div>
+        <div class="meter-track">
+          <div id="meter-traffic-bar" class="meter-fill" style="width: 50%;"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="screen-intro" class="screen active">
+      <div class="hero-card">
+        <span class="tag-pill">Simulasi Kebijakan & Etika Ruang Publik</span>
+        <h1>Wali Kota Sehari:<br>Jalur Rezeki</h1>
+        <p class="hero-lead">
+          Anda ditunjuk sebagai <strong>Kepala Dinas Penataan Kota</strong> untuk menata satu koridor padat di depan gerbang kampus dan pasar rakyat. Dengan anggaran terbatas sebesar <strong>6 poin</strong>, setiap keputusan Anda akan menggeser keseimbangan antara hak keselamatan dan hak mencari nafkah.
+        </p>
+
+        <div class="stakeholder-preview">
+          <div class="stake-item">
+            <span class="stake-icon">🚶</span>
+            <h3>Pejalan Kaki</h3>
+            <p>Membutuhkan trotoar yang aman dan tersambung tanpa harus turun ke aspal jalan raya.</p>
+          </div>
+          <div class="stake-item">
+            <span class="stake-icon">🛒</span>
+            <h3>Pedagang Kaki Lima</h3>
+            <p>Bergantung pada arus keramaian harian untuk menutup modal dan kebutuhan keluarga.</p>
+          </div>
+          <div class="stake-item">
+            <span class="stake-icon">🛵</span>
+            <h3>Ojol & Angkot</h3>
+            <p>Memerlukan titik naik-turun penumpang yang dekat namun tidak mengunci arus jalan.</p>
+          </div>
+        </div>
+
+        <div class="intro-rules">
+          <p><strong>Prinsip Simulasi:</strong> Tidak ada solusi sempurna yang memuaskan semua pihak sekaligus. Jika salah satu indikator jatuh di bawah angka <strong>20</strong>, krisis lapangan akan terjadi dan mengurangi skor akhir Anda.</p>
+        </div>
+
+        <button id="btn-start-game" class="btn btn-primary btn-lg">Mulai Bertugas</button>
+      </div>
+    </section>
+
+    <section id="screen-phase1" class="screen">
+      <div class="section-header">
+        <div>
+          <h2>Fase 1: Pilih Paket Kebijakan</h2>
+          <p>Pilih minimal <strong>1 kebijakan</strong> (maksimal 6 poin anggaran). Pilihan di fase ini akan membentuk zona dan kuota penataan denah di fase berikutnya.</p>
+        </div>
+        <div class="action-group">
+          <button id="btn-reset-policies" class="btn btn-secondary">Reset Pilihan</button>
+          <button id="btn-to-phase2" class="btn btn-primary" disabled>Lanjut ke Tata Denah →</button>
+        </div>
+      </div>
+
+      <div id="policy-grid" class="policy-grid"></div>
+
+      <div class="summary-bar">
+        <span>Kebijakan terpilih:</span>
+        <div id="selected-policy-summary" class="chip-list">
+          <span class="muted">Pilih minimal 1 kebijakan untuk melanjutkan</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-phase2" class="screen">
+      <div class="section-header">
+        <div>
+          <h2>Fase 2: Tata Denah Ruas Jalan</h2>
+          <p>Pasang pembatas trotoar, lapak PKL, dan titik ojol sesuai kuota kebijakan Anda. Klik (atau seret) ke petak jalan yang tersedia.</p>
+        </div>
+        <div class="action-group">
+          <button id="btn-back-phase1" class="btn btn-secondary">← Ubah Kebijakan</button>
+          <button id="btn-clear-board" class="btn btn-secondary">Kosongkan Denah</button>
+          <button id="btn-to-phase3" class="btn btn-primary" disabled>Jalankan Simulasi 1 Hari →</button>
+        </div>
+      </div>
+
+      <div class="board-workspace">
+        <div class="board-main">
+          <div id="tool-palette" class="tool-palette"></div>
+
+          <div class="road-legend">
+            <span>🏛️ Zona khusus dari kebijakan Fase 1 ditandai garis berwarna di peta</span>
+            <span>📍 Klik ulang petak terisi untuk melepas objek</span>
+          </div>
+
+          <div id="board-grid" class="board-grid"></div>
+        </div>
+
+        <aside class="board-sidebar">
+          <h3>Evaluasi Tata Ruang</h3>
+          <p class="sidebar-sub">Dampak langsung penempatan objek terhadap keempat indikator:</p>
+          <ul id="board-feedback-list" class="feedback-list"></ul>
+        </aside>
+      </div>
+    </section>
+
+    <section id="screen-phase3" class="screen">
+      <div class="section-header">
+        <div>
+          <h2>Fase 3: Simulasi Lapangan Satu Hari</h2>
+          <p>Amati kondisi langsung di peta ruas jalan rancangan Anda dari pagi hingga sore hari.</p>
+        </div>
+        <div class="action-group">
+          <button id="btn-next-sim-step" class="btn btn-secondary">Lanjut Waktu Berikutnya ⏭</button>
+          <button id="btn-to-phase4" class="btn btn-primary hidden">Lihat Refleksi Etika →</button>
+        </div>
+      </div>
+
+      <div id="sim-time-tabs" class="time-tabs"></div>
+
+      <div class="sim-stage-card">
+        <div class="sim-stage-header">
+          <h3 id="sim-stage-title">Pagi (07.00 – 09.00 WIB)</h3>
+          <span id="sim-stage-badge" class="tag-pill">Jam Sibuk Masuk</span>
+        </div>
+        <p id="sim-stage-desc" class="sim-desc"></p>
+
+        <div id="sim-visual-track" class="sim-map-wrapper"></div>
+
+        <div class="sim-events-box">
+          <h4>Catatan Kejadian Lapangan</h4>
+          <ul id="sim-events-list" class="event-log-list"></ul>
+        </div>
+      </div>
+
+      <div class="stories-section">
+        <div class="stories-head">
+          <h3>Suara Pemangku Kepentingan</h3>
+          <span class="reconstruct-badge">Rekonstruksi Berbasis Observasi Lapangan & Laporan Kebijakan</span>
+        </div>
+        <div id="sim-stories-grid" class="stories-grid"></div>
+      </div>
+    </section>
+
+    <section id="screen-phase4" class="screen">
+      <div class="score-banner">
+        <div class="score-circle">
+          <span class="score-label">Skor Akhir</span>
+          <strong id="final-score-value">0</strong>
+        </div>
+        <div class="score-info">
+          <span id="final-score-grade" class="tag-pill">Evaluasi Kebijakan</span>
+          <h2 id="final-score-title">Hasil Tata Kelola Koridor</h2>
+          <p id="final-score-note"></p>
+        </div>
+        <div>
+          <button id="btn-restart-game" class="btn btn-primary">Main Ulang Strategi</button>
+        </div>
+      </div>
+
+      <div id="final-meters-grid" class="final-meters-grid"></div>
+
+      <div class="reflection-block">
+        <h3>1. Tinjauan Kerangka Analisis Etika</h3>
+        <p class="block-sub">Bagaimana keputusan kebijakan dan tata ruang Anda dibaca melalui lima lensa etika profesi dan kebijakan publik:</p>
+        <div id="reflection-ethics-grid" class="ethics-grid"></div>
+      </div>
+
+      <div class="reflection-block">
+        <h3>2. Dasar Aturan & Regulasi Terkait</h3>
+        <p class="block-sub">Rujukan peraturan perundang-undangan yang mengatur hak pengguna jalan, angkutan daring, dan penataan PKL:</p>
+        <div id="reflection-laws-list" class="laws-list"></div>
+      </div>
+
+      <div class="reflection-block">
+        <h3>3. Rekomendasi Solusi Terpadu (Aturan, Tata Ruang, Teknologi & Perilaku)</h3>
+        <div id="reflection-solutions-grid" class="solutions-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

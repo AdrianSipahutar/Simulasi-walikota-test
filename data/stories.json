@@ -1,0 +1,41 @@
+[
+  {
+    "id": "story-pedestrian",
+    "name": "Nadia & Pak Hendra",
+    "role": "Mahasiswi & Pejalan Kaki Lansia",
+    "avatar": "🚶",
+    "meterKey": "pedestrian",
+    "source": "Rekonstruksi berdasarkan observasi koridor gerbang kampus & laporan keselamatan pejalan kaki Dishub.",
+    "quotes": {
+      "high": "Trotoarnya sekarang lega dan bersambung. Saya dan lansia yang melintas tidak lagi waswas terserempet motor atau angkot saat berjalan kaki.",
+      "mid": "Sebagian trotoar sudah bisa dilewati, meski di beberapa titik keramaian kami masih harus melambat dan berbagi ruang dengan antrean pembeli.",
+      "low": "Trotoar tertutup lapak dan motor yang parkir. Kami terpaksa berjalan di pinggir aspal bersebelahan langsung dengan angkot yang melaju."
+    }
+  },
+  {
+    "id": "story-vendor",
+    "name": "Bu Ratna",
+    "role": "Pedagang Sarapan & Minuman (PKL)",
+    "avatar": "🛒",
+    "meterKey": "vendor",
+    "source": "Rekonstruksi berdasarkan wawancara lapangan pelaku usaha mikro & kajian penataan PKL perkotaan.",
+    "quotes": {
+      "high": "Dengan zona jualan yang jelas dan dekat arus pejalan kaki, dagangan tetap ramai pembeli tanpa rasa takut dikejar petugas setiap pagi.",
+      "mid": "Pembeli masih ada walau jam dan ruang jualan dibatasi. Penghasilan cukup untuk memutar modal harian, meski belum selonggar dulu.",
+      "low": "Sejak ditertibkan tanpa lokasi pengganti yang terjangkau pembeli, omzet harian anjlok tajam. Modal belanja besok pagi pun sulit tertutup."
+    }
+  },
+  {
+    "id": "story-driver",
+    "name": "Bang Rizky",
+    "role": "Pengemudi Ojek Daring & Sopir Angkot",
+    "avatar": "🛵",
+    "meterKey": "driver",
+    "source": "Rekonstruksi berdasarkan pengamatan titik jemput daring & regulasi operasional angkutan umum.",
+    "quotes": {
+      "high": "Adanya teluk tunggu yang jelas membuat penumpang mudah menemukan titik jemput tanpa kami harus berhenti mendadak di tengah arus jalan.",
+      "mid": "Titik jemput resmi agak bergeser dari gerbang, jadi penumpang perlu berjalan sebentar, tetapi lalu lintas jauh lebih tertib dan aman.",
+      "low": "Berhenti sebentar di depan gerbang langsung kena denda, sementara titik jemput yang diarahkan terlalu jauh sehingga banyak order dibatalkan penumpang."
+    }
+  }
+]

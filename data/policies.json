@@ -1,0 +1,86 @@
+[
+  {
+    "id": "lebar-trotoar",
+    "name": "Pelebaran Trotoar & Pembatas Fisik",
+    "cost": 3,
+    "description": "Memperlebar jalur pejalan kaki dan memasang bollard besi agar motor dan gerobak tidak naik ke trotoar, namun menyisakan ruang dagang yang jauh lebih sempit.",
+    "effect": {
+      "pedestrian": 2,
+      "vendor": -1,
+      "driver": 0,
+      "traffic": 1
+    }
+  },
+  {
+    "id": "tertib-tanpa-relokasi",
+    "name": "Penertiban Lapak Tanpa Relokasi",
+    "cost": 1,
+    "description": "Menurunkan petugas ketertiban untuk mengosongkan trotoar secara cepat tanpa menyediakan lokasi pengganti bagi pedagang.",
+    "effect": {
+      "pedestrian": 2,
+      "vendor": -3,
+      "driver": 0,
+      "traffic": 1
+    }
+  },
+  {
+    "id": "zona-pkl",
+    "name": "Pembangunan Sentra & Zona PKL Resmi",
+    "cost": 3,
+    "description": "Menyediakan tenda seragam, instalasi air, dan marka zona jualan terukur di bahu jalan yang tidak memotong jalur pejalan kaki.",
+    "effect": {
+      "pedestrian": 1,
+      "vendor": 2,
+      "driver": -1,
+      "traffic": 0
+    }
+  },
+  {
+    "id": "bay-ojol",
+    "name": "Teluk (Bay) Khusus Ojol & Angkot",
+    "cost": 3,
+    "description": "Membangun ceruk pemberhentian angkutan di luar badan jalan utama agar proses naik-turun penumpang tidak menahan laju kendaraan di belakangnya.",
+    "effect": {
+      "pedestrian": 1,
+      "vendor": -1,
+      "driver": 2,
+      "traffic": 2
+    }
+  },
+  {
+    "id": "atur-jam",
+    "name": "Pengaturan Jam Dagang Bergilir",
+    "cost": 1,
+    "description": "Membebaskan trotoar penuh pada jam masuk dan pulang kerja/kuliah, serta mengizinkan lapak beroperasi tertib pada jam non-sibuk.",
+    "effect": {
+      "pedestrian": 1,
+      "vendor": 0,
+      "driver": 0,
+      "traffic": 1
+    }
+  },
+  {
+    "id": "larangan-berhenti",
+    "name": "Rambu Larangan Berhenti & Denda",
+    "cost": 1,
+    "description": "Memberlakukan larangan ngetem keras beserta tilang di sepanjang mulut gerbang sehingga pengemudi sulit menjemput penumpang terdekat.",
+    "effect": {
+      "pedestrian": 1,
+      "vendor": 0,
+      "driver": -2,
+      "traffic": 2
+    }
+  },
+  {
+    "id": "geofencing-app",
+    "name": "Titik Jemput Resmi Aplikasi (Geofencing)",
+    "cost": 2,
+    "description": "Bekerja sama dengan aplikator mengunci titik jemput digital 60 meter dari gerbang agar penumpang berkumpul di zona aman tanpa merugikan orderan.",
+    "effect": {
+      "pedestrian": 1,
+      "vendor": 0,
+      "driver": 0,
+      "traffic": 2
+    }
+  }
+]
