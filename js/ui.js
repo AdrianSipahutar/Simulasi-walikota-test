@@ -1,279 +1,214 @@
-import { state, INITIAL_BUDGET } from './state.js';
-import { isPolicySelected } from './policies.js';
 import {
-  BOARD_ROWS,
-  BOARD_COLS,
-  BOARD_TOOLS,
-  getDynamicQuotas,
-  getSpecialSlotType
+  state,
+  MAX_MONTHS,
+  getMonthLabel,
+  getEthicsReputation,
+  hasPolicy
+} from './state.js';
+import { canSignPolicy, getMonthlyPolicyRecurring } from './policies.js';
+import {
+  DISTRICTS,
+  getDistrictStatusText,
+  startCityBoard,
+  stopCityBoard
 } from './board.js';
-import { generateSimulationTimeline, getStoryQuoteForMeter } from './simulation.js';
-import { calculateFinalScore, getHighlightedEthicIds } from './reflection.js';
+import {
+  drawHudIcon,
+  drawPortrait,
+  startTitleScene,
+  stopTitleScene,
+  drawNewspaperIllustration
+} from './scene.js';
+import { buildReflectionReport } from './reflection.js';
 
-const EFFECT_LABELS = {
-  pedestrian: 'Pejalan Kaki',
-  vendor: 'PKL',
-  driver: 'Ojol/Angkot',
-  traffic: 'Lalu Lintas'
-};
+let audioCtx = null;
+let typewriterTimer = null;
+let typewriterFullText = '';
+let typewriterTargetEl = null;
 
-const OBJECT_ILLUSTRATIONS = {
-  pedestrian: `
-    <svg class="placed-svg" viewBox="0 0 64 48" aria-hidden="true">
-      <rect x="6" y="18" width="52" height="12" rx="3" fill="#065f46" stroke="#34d399" stroke-width="1.5"/>
-      <rect x="11" y="10" width="6" height="24" rx="2" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/>
-      <rect x="11" y="17" width="6" height="5" fill="#0f172a"/>
-      <rect x="29" y="10" width="6" height="24" rx="2" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/>
-      <rect x="29" y="17" width="6" height="5" fill="#0f172a"/>
-      <rect x="47" y="10" width="6" height="24" rx="2" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/>
-      <rect x="47" y="17" width="6" height="5" fill="#0f172a"/>
-    </svg>
-  `,
-  vendor: `
-    <svg class="placed-svg" viewBox="0 0 64 48" aria-hidden="true">
-      <rect x="10" y="22" width="44" height="20" rx="3" fill="#92400e" stroke="#fbbf24" stroke-width="1.5"/>
-      <polygon points="6,22 14,8 50,8 58,22" fill="#ea580c"/>
-      <polygon points="14,8 23,8 19,22 6,22" fill="#fef3c7"/>
-      <polygon points="32,8 41,8 45,22 32,22" fill="#fef3c7"/>
-      <rect x="16" y="27" width="12" height="8" rx="1.5" fill="#fde68a"/>
-      <rect x="34" y="27" width="14" height="8" rx="1.5" fill="#fed7aa"/>
-    </svg>
-  `,
-  driver: `
-    <svg class="placed-svg" viewBox="0 0 64 48" aria-hidden="true">
-      <rect x="6" y="6" width="52" height="36" rx="6" fill="#0f294a" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
-      <rect x="12" y="10" width="40" height="9" rx="2" fill="#0284c7"/>
-      <text x="32" y="16.5" text-anchor="middle" fill="#ffffff" font-size="6.5" font-weight="bold">HALTE OJOL</text>
-      <rect x="16" y="25" width="12" height="12" rx="3" fill="#22c55e"/>
-      <rect x="34" y="24" width="16" height="13" rx="3" fill="#facc15"/>
-    </svg>
-  `
-};
-
-function getSlotStatus(row, col, toolId) {
-  const isGateZone = col >= 1 && col <= 4;
-  const special = getSpecialSlotType(row, col);
-
-  if (toolId === 'pedestrian') {
-    if (row === 0) return { state: 'good', label: '✅ Trotoar Steril' };
-    if (row === 1) return { state: 'warn', label: '⚠️ Di Bahu Jalan' };
-    return { state: 'bad', label: '🚨 Halangi Aspal' };
+function getAudioContext() {
+  if (!state.soundEnabled) return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) {
+    audioCtx = new Ctx();
   }
-
-  if (toolId === 'vendor') {
-    if (row === 0) return { state: 'bad', label: '⚠️ Trotoar Tertutup' };
-    if (row === 2) return { state: 'bad', label: '🚨 Makan Badan Jalan' };
-    if (special && special.type === 'vendor') {
-      return { state: 'good', label: '✅ Zona Resmi Ramai' };
-    }
-    return isGateZone
-      ? { state: 'good', label: '✅ Dekat Pembeli' }
-      : { state: 'warn', label: '📉 Ujung Sepi' };
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
   }
-
-  if (toolId === 'driver') {
-    if (row === 0) return { state: 'bad', label: '⚠️ Naik Trotoar' };
-    if (row === 2) return { state: 'bad', label: '🚨 Bikin Macet' };
-    if (special && special.type === 'driver') {
-      return { state: 'good', label: '✅ Titik Jemput Resmi' };
-    }
-    return isGateZone
-      ? { state: 'good', label: '✅ Teluk Strategis' }
-      : { state: 'warn', label: '📉 Terlalu Jauh' };
-  }
-
-  return null;
+  return audioCtx;
 }
 
-function getEmptySlotCue(row, col) {
-  const special = getSpecialSlotType(row, col);
-  if (special) return special.label;
-
-  const isCenterGate = col === 2 || col === 3;
-  const isGateBuffer = col === 1 || col === 4;
-
-  if (row === 0) {
-    return isCenterGate ? 'Arus Pejalan Padat' : 'Trotoar Paving';
-  }
-  if (row === 1) {
-    if (isCenterGate) return 'Depan Gerbang (Ramai)';
-    if (isGateBuffer) return 'Bahu Jalan Strategis';
-    return 'Ujung Koridor (Sepi)';
-  }
-  return isCenterGate ? 'Zebra Cross / Lajur' : 'Aspal Lalu Lintas';
+function playTone(freq, duration, type = 'square', volume = 0.04, delay = 0) {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration);
 }
 
-function buildStreetSceneElement(options = {}) {
-  const { interactive = true, handlers = null, simStep = null } = options;
-  const hasWidenedSidewalk = state.chosenPolicies.some((p) => p.id === 'lebar-trotoar');
-  const quotas = getDynamicQuotas();
-
-  const scrollWrapper = document.createElement('div');
-  scrollWrapper.className = 'street-scene-scroll';
-
-  const streetScene = document.createElement('div');
-  streetScene.className = 'street-scene';
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'campus-backdrop';
-  backdrop.innerHTML = `
-    <div class="campus-wall-segment"><span>🌳 Pagar Kawasan</span><small>Sisi Barat</small></div>
-    <div class="campus-wall-segment"><span>🏪 Ruko & Warung</span><small>Area Ramai</small></div>
-    <div class="campus-gate-span">
-      <span>🏛️ GERBANG UTAMA KAMPUS / PASAR</span>
-      <small>⬇ Titik Keluar-Masuk Utama Mahasiswa & Warga ⬇</small>
-    </div>
-    <div class="campus-wall-segment"><span>🚏 Halte Kecil</span><small>Area Ramai</small></div>
-    <div class="campus-wall-segment"><span>🌳 Pagar Kawasan</span><small>Sisi Timur</small></div>
-  `;
-  streetScene.appendChild(backdrop);
-
-  const zoneClasses = [
-    `zone-sidewalk${hasWidenedSidewalk ? ' sidewalk-widened' : ''}`,
-    'zone-shoulder',
-    'zone-road'
-  ];
-
-  BOARD_ROWS.forEach((rowMeta, rowIndex) => {
-    const zoneSection = document.createElement('div');
-    zoneSection.className = `street-zone ${zoneClasses[rowIndex]}`;
-
-    const bannerTitle =
-      rowIndex === 0 && hasWidenedSidewalk
-        ? `${rowMeta.name} (Diperlebar)`
-        : rowMeta.name;
-
-    const banner = document.createElement('div');
-    banner.className = 'street-zone-banner';
-    banner.innerHTML = `
-      <span>${bannerTitle}</span>
-      <span>${rowMeta.hint}</span>
-    `;
-    zoneSection.appendChild(banner);
-
-    if (!interactive && simStep !== null) {
-      const strip = document.createElement('div');
-      if (rowIndex === 0) {
-        const unsafe = state.meters.pedestrian < 35;
-        strip.className = `sim-crowd-strip${unsafe ? ' danger-strip' : ''}`;
-        strip.innerHTML = unsafe
-          ? '<span>⚠️ Trotoar terhalang — sebagian pejalan kaki terpaksa berjalan di badan jalan!</span><span>🚶 🚶</span>'
-          : '<span>✅ Pejalan kaki melintas aman di jalur trotoar</span><span>🚶 🚶 🚶</span>';
-      } else if (rowIndex === 1) {
-        const evicted = quotas.vendor === 0;
-        strip.className = `sim-crowd-strip${evicted ? ' danger-strip' : ''}`;
-        strip.innerHTML = evicted
-          ? '<span>🚫 Lapak PKL kosong akibat penertiban tanpa relokasi</span><span>💸 Omzet 0</span>'
-          : '<span>Aktivitas transaksi mikro & tunggu penumpang di bahu jalan</span><span>🛍️ 🛵</span>';
-      } else {
-        const jammed = state.meters.traffic < 38;
-        strip.className = `sim-crowd-strip${jammed ? ' danger-strip' : ''}`;
-        strip.innerHTML = jammed
-          ? '<span>🚨 Penyempitan lajur memicu antrean panjang kendaraan!</span><span>🚗🚕🚌🛵</span>'
-          : '<span>Arus lalu lintas utama bergerak lancar</span><span>🚗 🚌 🛵</span>';
-      }
-      zoneSection.appendChild(strip);
-    }
-
-    const cellsRow = document.createElement('div');
-    cellsRow.className = 'street-cells';
-
-    for (let c = 0; c < BOARD_COLS; c++) {
-      const cellValue = state.board[rowMeta.id][c];
-      const isGateCorridor = c === 2 || c === 3;
-      const special = getSpecialSlotType(rowMeta.id, c);
-      const status = cellValue ? getSlotStatus(rowMeta.id, c, cellValue) : null;
-
-      const slot = document.createElement('div');
-      slot.className = [
-        'street-slot',
-        interactive ? '' : 'readonly',
-        isGateCorridor ? 'gate-corridor' : '',
-        special ? `special-${special.type}` : '',
-        status ? `state-${status.state}` : ''
-      ]
-        .filter(Boolean)
-        .join(' ');
-
-      const topLabel = getEmptySlotCue(rowMeta.id, c);
-      const topTagClass = special ? 'slot-hint-top special-tag' : 'slot-hint-top';
-
-      if (cellValue) {
-        const tool = BOARD_TOOLS[cellValue];
-        slot.innerHTML = `
-          <span class="${topTagClass}">${topLabel}</span>
-          <div class="placed-visual">
-            ${OBJECT_ILLUSTRATIONS[cellValue]}
-            <span class="placed-name">${tool.label}</span>
-          </div>
-          <span class="slot-status-pill ${status.state}">${status.label}</span>
-        `;
-      } else {
-        const emptyText = interactive
-          ? '+ Pasang'
-          : rowIndex === 2 && state.meters.pedestrian < 35 && isGateCorridor
-            ? '🚶 Pejalan di Aspal'
-            : 'Kosong';
-        slot.innerHTML = `
-          <span class="${topTagClass}">${topLabel}</span>
-          <span class="slot-empty-cue">${emptyText}</span>
-          <span style="font-size: 0.62rem; color: rgba(255,255,255,0.45);">Kolom ${c + 1}</span>
-        `;
-      }
-
-      if (interactive && handlers) {
-        slot.addEventListener('click', () => handlers.onCellClick(rowMeta.id, c));
-        slot.addEventListener('dragover', (e) => e.preventDefault());
-        slot.addEventListener('drop', (e) => {
-          e.preventDefault();
-          const draggedTool = e.dataTransfer.getData('text/plain');
-          handlers.onCellDrop(rowMeta.id, c, draggedTool || null);
-        });
-      }
-
-      cellsRow.appendChild(slot);
-    }
-
-    zoneSection.appendChild(cellsRow);
-
-    if (rowIndex === 2) {
-      const centerLine = document.createElement('div');
-      centerLine.className = 'road-center-line';
-      zoneSection.appendChild(centerLine);
-
-      const isJammed = state.meters.traffic < 38;
-      const trafficStrip = document.createElement('div');
-      trafficStrip.className = 'road-traffic-strip';
-      trafficStrip.innerHTML = `
-        <span>⬅ Arah Pusat Kota</span>
-        <span class="traffic-flow-anim${isJammed ? ' jammed' : ''}">
-          ${isJammed ? '🚨 MACET: 🚗🚕🚌🛵🚗🚕' : '🚗 &nbsp;&nbsp;&nbsp; 🚌 &nbsp;&nbsp;&nbsp; 🛵 &nbsp;&nbsp;&nbsp; 🚕'}
-        </span>
-        <span>Arah Pinggiran Kota ➡</span>
-      `;
-      zoneSection.appendChild(trafficStrip);
-    }
-
-    streetScene.appendChild(zoneSection);
-
-    if (rowIndex === 0) {
-      const kerb = document.createElement('div');
-      kerb.className = 'street-kerb';
-      streetScene.appendChild(kerb);
-    }
-  });
-
-  scrollWrapper.appendChild(streetScene);
-  return scrollWrapper;
+export function playSfx(kind = 'click') {
+  if (!state.soundEnabled) return;
+  switch (kind) {
+    case 'click':
+      playTone(540, 0.05, 'square', 0.035, 0);
+      playTone(720, 0.05, 'square', 0.03, 0.035);
+      break;
+    case 'blip':
+      playTone(390, 0.02, 'square', 0.015, 0);
+      break;
+    case 'sign':
+      playTone(440, 0.07, 'square', 0.04, 0);
+      playTone(587, 0.07, 'square', 0.04, 0.06);
+      playTone(880, 0.12, 'square', 0.045, 0.12);
+      break;
+    case 'good':
+      playTone(523, 0.08, 'triangle', 0.05, 0);
+      playTone(659, 0.08, 'triangle', 0.05, 0.07);
+      playTone(784, 0.14, 'triangle', 0.05, 0.14);
+      break;
+    case 'bad':
+      playTone(260, 0.12, 'sawtooth', 0.04, 0);
+      playTone(195, 0.18, 'sawtooth', 0.045, 0.1);
+      break;
+    case 'fanfare':
+      playTone(523, 0.1, 'square', 0.04, 0);
+      playTone(659, 0.1, 'square', 0.04, 0.1);
+      playTone(784, 0.1, 'square', 0.04, 0.2);
+      playTone(1046, 0.25, 'square', 0.045, 0.3);
+      break;
+    default:
+      break;
+  }
 }
 
-export function showToast(message) {
+export function finishTypewriter() {
+  if (typewriterTimer) {
+    clearInterval(typewriterTimer);
+    typewriterTimer = null;
+  }
+  if (typewriterTargetEl) {
+    typewriterTargetEl.textContent = typewriterFullText;
+  }
+}
+
+export function typewrite(element, text) {
+  finishTypewriter();
+  if (!element) return;
+  typewriterTargetEl = element;
+  typewriterFullText = text || '';
+  element.textContent = '';
+
+  let idx = 0;
+  typewriterTimer = setInterval(() => {
+    idx++;
+    element.textContent = typewriterFullText.slice(0, idx);
+    if (idx % 4 === 1) {
+      playSfx('blip');
+    }
+    if (idx >= typewriterFullText.length) {
+      clearInterval(typewriterTimer);
+      typewriterTimer = null;
+    }
+  }, 16);
+}
+
+export function showToast(message, tone = 'info') {
   const container = document.getElementById('toast-container');
+  if (!container) return;
   const el = document.createElement('div');
-  el.className = 'toast';
+  el.className = `pixel-toast toast-${tone}`;
   el.textContent = message;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 2600);
+  setTimeout(() => el.remove(), 2800);
+}
+
+export function initHudIcons() {
+  drawHudIcon(document.getElementById('icon-calendar'), 'calendar');
+  drawHudIcon(document.getElementById('icon-kas'), 'kas');
+  drawHudIcon(document.getElementById('icon-trust'), 'trust');
+  drawHudIcon(document.getElementById('icon-environment'), 'environment');
+  drawHudIcon(document.getElementById('icon-ethics'), 'ethics');
+  drawHudIcon(
+    document.getElementById('icon-sound'),
+    state.soundEnabled ? 'sound_on' : 'sound_off'
+  );
+}
+
+function setBarState(barEl, value) {
+  if (!barEl) return;
+  const pct = Math.max(0, Math.min(100, value));
+  barEl.style.width = `${pct}%`;
+  barEl.classList.remove('bar-good', 'bar-warn', 'bar-bad');
+  if (pct < 30) {
+    barEl.classList.add('bar-bad');
+  } else if (pct < 55) {
+    barEl.classList.add('bar-warn');
+  } else {
+    barEl.classList.add('bar-good');
+  }
+}
+
+export function renderHud() {
+  const monthEl = document.getElementById('hud-month');
+  const kasEl = document.getElementById('hud-kas');
+  const trustEl = document.getElementById('hud-trust');
+  const envEl = document.getElementById('hud-env');
+  const ethicsEl = document.getElementById('hud-ethics');
+  const netEl = document.getElementById('hud-net-flow');
+
+  if (monthEl) monthEl.textContent = `BLN ${state.month}/${MAX_MONTHS} · ${getMonthLabel()}`;
+  if (kasEl) kasEl.textContent = `${state.kas} Jt`;
+  if (trustEl) trustEl.textContent = `${state.trust}%`;
+  if (envEl) envEl.textContent = `${state.environment}%`;
+
+  const rep = getEthicsReputation();
+  if (ethicsEl) ethicsEl.textContent = `${rep}`;
+
+  if (netEl) {
+    const rec = getMonthlyPolicyRecurring();
+    const totalNet = 10 + rec.netKas;
+    netEl.textContent = `Arus/Bln: ${totalNet >= 0 ? '+' : ''}${totalNet} Jt`;
+  }
+
+  setBarState(document.getElementById('bar-kas'), Math.min(100, (state.kas / 150) * 100));
+  setBarState(document.getElementById('bar-trust'), state.trust);
+  setBarState(document.getElementById('bar-env'), state.environment);
+  setBarState(document.getElementById('bar-ethics'), rep);
+
+  // Update Ethics mini-bars inside popover
+  const pop = document.getElementById('ethics-popover-body');
+  if (pop && state.gameData.ethics) {
+    pop.innerHTML = state.gameData.ethics.dimensions
+      .map((dim) => {
+        const val = state.ethics[dim.id] ?? 50;
+        return `
+          <div class="ethic-mini-row">
+            <div class="ethic-mini-head">
+              <span>${dim.name}</span>
+              <strong>${val}</strong>
+            </div>
+            <div class="pixel-bar-track sm">
+              <div class="pixel-bar-fill" style="width:${val}%; background:${dim.color};"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  drawHudIcon(
+    document.getElementById('icon-sound'),
+    state.soundEnabled ? 'sound_on' : 'sound_off'
+  );
 }
 
 export function switchScreen(screenName) {
@@ -282,272 +217,346 @@ export function switchScreen(screenName) {
   const target = document.getElementById(`screen-${screenName}`);
   if (target) target.classList.add('active');
 
-  const hud = document.getElementById('app-header');
-  if (screenName === 'intro') {
-    hud.classList.add('hidden');
-  } else {
-    hud.classList.remove('hidden');
+  const hud = document.getElementById('game-hud');
+  if (hud) {
+    hud.classList.toggle('hidden', screenName === 'title');
   }
 
-  const phaseMap = {
-    phase1: 'Fase 1 · Kebijakan',
-    phase2: 'Fase 2 · Tata Denah',
-    phase3: 'Fase 3 · Simulasi Harian',
-    phase4: 'Fase 4 · Refleksi Etika'
-  };
-  document.getElementById('hud-phase-label').textContent = phaseMap[screenName] || '';
-  updateHud();
+  if (screenName === 'title') {
+    stopCityBoard();
+    startTitleScene(document.getElementById('title-canvas'));
+  } else if (screenName === 'game') {
+    stopTitleScene();
+    initHudIcons();
+    renderHud();
+    startCityBoard(document.getElementById('city-board-canvas'), (district) => {
+      playSfx('click');
+      renderDistrictInspector(district);
+    });
+  } else {
+    stopTitleScene();
+    stopCityBoard();
+  }
 }
 
-export function updateHud() {
-  document.getElementById('hud-budget-value').textContent = `${state.budget} / ${INITIAL_BUDGET} Poin`;
+export function renderDistrictInspector(district = null) {
+  const titleEl = document.getElementById('inspector-title');
+  const descEl = document.getElementById('inspector-desc');
+  if (!titleEl || !descEl) return;
 
-  for (const [key, value] of Object.entries(state.meters)) {
-    const valEl = document.getElementById(`meter-${key}-val`);
-    const barEl = document.getElementById(`meter-${key}-bar`);
-    if (!valEl || !barEl) continue;
+  const target =
+    district ||
+    DISTRICTS.find((d) => d.id === state.selectedDistrict) ||
+    DISTRICTS[1];
 
-    valEl.textContent = value;
-    barEl.style.width = `${value}%`;
-    barEl.classList.remove('danger', 'warning', 'good');
+  titleEl.textContent = `DISTRIK: ${target.name.toUpperCase()}`;
+  descEl.textContent = getDistrictStatusText(target.id);
+}
 
-    if (value < 20) {
-      barEl.classList.add('danger');
-    } else if (value < 45) {
-      barEl.classList.add('warning');
-    } else if (value >= 65) {
-      barEl.classList.add('good');
+export function renderAdvisor(animate = true) {
+  const canvas = document.getElementById('advisor-portrait');
+  const speakerEl = document.getElementById('advisor-speaker');
+  const textEl = document.getElementById('advisor-text');
+
+  drawPortrait(canvas, 'advisor', state.advisor.mood || 'neutral');
+  if (speakerEl) speakerEl.textContent = state.advisor.speaker;
+  if (textEl) {
+    if (animate) {
+      typewrite(textEl, state.advisor.text);
+    } else {
+      finishTypewriter();
+      textEl.textContent = state.advisor.text;
     }
   }
 }
 
-export function renderPhase1(onTogglePolicy) {
-  const grid = document.getElementById('policy-grid');
-  grid.innerHTML = '';
-
-  for (const policy of state.gameData.policies) {
-    const selected = isPolicySelected(policy.id);
-    const unaffordable = !selected && state.budget < policy.cost;
-
-    const card = document.createElement('div');
-    card.className = `policy-card${selected ? ' selected' : ''}${unaffordable ? ' unaffordable' : ''}`;
-
-    const effectsHtml = Object.entries(policy.effect)
-      .filter(([, val]) => val !== 0)
-      .map(([key, val]) => {
-        const sign = val > 0 ? `+${val}` : `${val}`;
-        const cls = val > 0 ? 'pos' : 'neg';
-        return `<span class="effect-pill ${cls}">${EFFECT_LABELS[key]} ${sign}</span>`;
-      })
-      .join('');
-
-    card.innerHTML = `
-      <div>
-        <div class="policy-top">
-          <h3>${policy.name}</h3>
-          <span class="cost-badge">${policy.cost} Poin</span>
-        </div>
-        <p class="policy-desc" style="margin-top: 8px;">${policy.description}</p>
-      </div>
-      <div class="effect-tags">${effectsHtml}</div>
-    `;
-
-    card.addEventListener('click', () => onTogglePolicy(policy));
-    grid.appendChild(card);
-  }
-
-  const summary = document.getElementById('selected-policy-summary');
-  const nextBtn = document.getElementById('btn-to-phase2');
-
-  if (state.chosenPolicies.length === 0) {
-    summary.innerHTML = '<span class="muted">Pilih minimal 1 kebijakan untuk melanjutkan</span>';
-    nextBtn.disabled = true;
-  } else {
-    summary.innerHTML = state.chosenPolicies
-      .map((p) => `<span class="chip">${p.name} (${p.cost}p)</span>`)
-      .join('');
-    nextBtn.disabled = false;
-  }
-
-  updateHud();
+function formatDeltaBadge(label, val) {
+  if (!val) return '';
+  const sign = val > 0 ? `+${val}` : `${val}`;
+  const cls = val > 0 ? 'tag-pos' : 'tag-neg';
+  return `<span class="pixel-tag ${cls}">${label} ${sign}</span>`;
 }
 
-export function renderPhase2(handlers) {
-  const palette = document.getElementById('tool-palette');
-  const counts = state.boardEvaluation.placedCount;
-  const quotas = getDynamicQuotas();
+export function renderDeskTabs(handlers) {
+  document.querySelectorAll('.desk-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+  });
 
-  palette.innerHTML = Object.values(BOARD_TOOLS)
-    .map((tool) => {
-      const quota = quotas[tool.id];
-      const used = counts[tool.id] || 0;
-      const isBanned = quota === 0;
-      const active = !isBanned && state.selectedTool === tool.id;
-      const counterText = isBanned ? 'Dilarang (0/0)' : `${used}/${quota}`;
-      const subText = isBanned ? 'Ditiadakan oleh kebijakan Fase 1' : tool.desc;
+  const panelSurat = document.getElementById('panel-surat');
+  const panelKebijakan = document.getElementById('panel-kebijakan');
+  const panelRiwayat = document.getElementById('panel-riwayat');
+
+  panelSurat.classList.toggle('hidden', state.activeTab !== 'surat');
+  panelKebijakan.classList.toggle('hidden', state.activeTab !== 'kebijakan');
+  panelRiwayat.classList.toggle('hidden', state.activeTab !== 'riwayat');
+
+  if (state.activeTab === 'surat') {
+    renderStoryPanel(handlers.onChooseStory);
+  } else if (state.activeTab === 'kebijakan') {
+    renderPolicyPanel(handlers.onSignPolicy);
+  } else {
+    renderHistoryPanel();
+  }
+}
+
+export function renderStoryPanel(onChooseStory) {
+  const container = document.getElementById('panel-surat');
+  const story = state.currentStory;
+  if (!container || !story) return;
+
+  const bannerHtml = state.lastTurnSummary
+    ? `<div class="turn-result-banner">
+        <strong>LAPORAN BULAN ${state.lastTurnSummary.month}:</strong> ${state.lastTurnSummary.outcomeText}
+      </div>`
+    : '';
+
+  const choicesHtml = story.choices
+    .map((ch, idx) => {
+      const cost = ch.cost || 0;
+      const disabled = cost > 0 && state.kas < cost;
+      const badges = [
+        cost > 0 ? `<span class="pixel-tag tag-cost">Biaya ${cost} Jt</span>` : '',
+        formatDeltaBadge('Kas', ch.effects.kas && cost === 0 ? ch.effects.kas : ch.effects.kas > 0 ? ch.effects.kas : 0),
+        formatDeltaBadge('Warga', ch.effects.trust),
+        formatDeltaBadge('Alam', ch.effects.environment)
+      ]
+        .filter(Boolean)
+        .join('');
 
       return `
-        <button type="button" class="tool-btn${active ? ' active' : ''}${isBanned ? ' banned' : ''}" data-tool="${tool.id}" draggable="${!isBanned}">
-          <div class="tool-btn-head">
-            <span>${tool.icon} ${tool.label}</span>
-            <span>${counterText}</span>
-          </div>
-          <small>${subText}</small>
+        <button type="button" class="pixel-btn choice-btn" data-choice="${idx}" ${disabled ? 'disabled' : ''}>
+          <span class="choice-num">[${idx + 1}]</span>
+          <span class="choice-body">
+            <span class="choice-label">${ch.label}</span>
+            <span class="choice-tags">${badges || '<span class="pixel-tag">Tanpa Biaya</span>'}</span>
+          </span>
         </button>
       `;
     })
     .join('');
 
-  palette.querySelectorAll('.tool-btn').forEach((btn) => {
-    btn.addEventListener('click', () => handlers.onSelectTool(btn.dataset.tool));
-    btn.addEventListener('dragstart', (e) => {
-      e.dataTransfer.setData('text/plain', btn.dataset.tool);
-      handlers.onSelectTool(btn.dataset.tool);
-    });
+  container.innerHTML = `
+    ${bannerHtml}
+    <article class="letter-card">
+      <div class="letter-header">
+        <canvas id="story-sender-portrait" class="pixel-portrait-sm" width="32" height="32"></canvas>
+        <div class="letter-meta">
+          <div class="letter-top-row">
+            <span class="stamp-badge">${story.category}</span>
+            <span class="letter-month">SURAT #${state.month} · ${getMonthLabel()}</span>
+          </div>
+          <h3>${story.title}</h3>
+          <p class="letter-sender">Dari: <strong>${story.sender}</strong> (${story.senderRole})</p>
+        </div>
+      </div>
+      <p class="letter-body">"${story.prompt}"</p>
+      <div class="choices-stack">
+        <div class="choices-heading">PILIH KEPUTUSAN WALI KOTA (MENUTUP BULAN ${state.month}):</div>
+        ${choicesHtml}
+      </div>
+    </article>
+  `;
+
+  drawPortrait(
+    document.getElementById('story-sender-portrait'),
+    story.portraitType || 'vendor',
+    'neutral'
+  );
+
+  container.querySelectorAll('.choice-btn').forEach((btn) => {
+    btn.addEventListener('click', () => onChooseStory(Number(btn.dataset.choice)));
   });
-
-  const boardGrid = document.getElementById('board-grid');
-  boardGrid.innerHTML = '';
-  boardGrid.appendChild(buildStreetSceneElement({ interactive: true, handlers }));
-
-  const feedbackList = document.getElementById('board-feedback-list');
-  feedbackList.innerHTML = state.boardEvaluation.messages
-    .map((m) => `<li class="feedback-item ${m.type}">${m.text}</li>`)
-    .join('');
-
-  const proceedBtn = document.getElementById('btn-to-phase3');
-  proceedBtn.disabled = !state.boardEvaluation.isComplete;
-  updateHud();
 }
 
-export function renderPhase3(onSelectStep) {
-  const timeline = generateSimulationTimeline(state);
-  const current = timeline[state.simStep] || timeline[0];
+export function renderPolicyPanel(onSignPolicy) {
+  const container = document.getElementById('panel-kebijakan');
+  if (!container) return;
 
-  const tabs = document.getElementById('sim-time-tabs');
-  tabs.innerHTML = timeline
-    .map(
-      (item, idx) => `
-      <button type="button" class="time-tab${idx === state.simStep ? ' active' : ''}" data-step="${idx}">
-        <strong>${item.tabLabel}</strong>
-        <span>${item.timeRange}</span>
-      </button>
-    `
-    )
-    .join('');
+  const cardsHtml = state.gameData.policies
+    .map((p) => {
+      const signed = hasPolicy(p.id);
+      const check = canSignPolicy(p);
+      const effects = [
+        formatDeltaBadge('Kas', p.effects.kas),
+        formatDeltaBadge('Warga', p.effects.trust),
+        formatDeltaBadge('Alam', p.effects.environment),
+        p.income ? `<span class="pixel-tag tag-pos">+${p.income} Jt/bln</span>` : '',
+        p.upkeep ? `<span class="pixel-tag tag-cost">-${p.upkeep} Jt/bln</span>` : ''
+      ]
+        .filter(Boolean)
+        .join('');
 
-  tabs.querySelectorAll('.time-tab').forEach((btn) => {
-    btn.addEventListener('click', () => onSelectStep(Number(btn.dataset.step)));
-  });
-
-  document.getElementById('sim-stage-title').textContent = current.title;
-  document.getElementById('sim-stage-badge').textContent = current.badge;
-  document.getElementById('sim-stage-desc').textContent = current.description;
-
-  const track = document.getElementById('sim-visual-track');
-  track.innerHTML = '';
-  track.appendChild(buildStreetSceneElement({ interactive: false, simStep: state.simStep }));
-
-  const eventsList = document.getElementById('sim-events-list');
-  eventsList.innerHTML = current.events
-    .map((ev) => `<li class="${ev.alert ? 'alert' : ''}">${ev.text}</li>`)
-    .join('');
-
-  const storiesGrid = document.getElementById('sim-stories-grid');
-  storiesGrid.innerHTML = state.gameData.stories
-    .map((story) => {
-      const reaction = getStoryQuoteForMeter(story, state.meters);
       return `
-        <article class="story-card">
-          <div>
-            <div class="story-role">
-              <span class="story-avatar">${story.avatar}</span>
-              <div>
-                <h4>${story.name}</h4>
-                <span>${story.role} · <strong>${reaction.tone}</strong></span>
-              </div>
-            </div>
-            <p class="story-quote" style="margin-top: 12px;">"${reaction.text}"</p>
+        <article class="policy-doc ${signed ? 'is-signed' : ''}">
+          <div class="policy-doc-head">
+            <span class="stamp-badge">${p.category}</span>
+            <span class="cost-pill">${p.cost} Jt</span>
           </div>
-          <p class="story-source">${story.source}</p>
+          <h4>${p.title}</h4>
+          <p>${p.description}</p>
+          <div class="policy-effects">${effects}</div>
+          <div class="policy-doc-foot">
+            ${
+              signed
+                ? '<span class="signed-stamp">✔ SK BERLAKU</span>'
+                : `<button type="button" class="pixel-btn btn-primary btn-sign" data-policy="${p.id}" ${
+                    !check.ok ? 'disabled' : ''
+                  }>TANDA TANGANI SK</button>`
+            }
+          </div>
         </article>
       `;
     })
     .join('');
 
-  const nextBtn = document.getElementById('btn-next-sim-step');
-  const finishBtn = document.getElementById('btn-to-phase4');
+  container.innerHTML = `
+    <div class="policy-intro-bar">
+      <span>Ditandatangani kapan saja selama menjabat. SK mengubah peta kota secara permanen!</span>
+      <strong>${state.signedPolicies.length}/${state.gameData.policies.length} SK Aktif</strong>
+    </div>
+    <div class="policies-list">${cardsHtml}</div>
+  `;
 
-  if (state.simStep < timeline.length - 1) {
-    nextBtn.classList.remove('hidden');
-    finishBtn.classList.add('hidden');
-  } else {
-    nextBtn.classList.add('hidden');
-    finishBtn.classList.remove('hidden');
-  }
-
-  updateHud();
+  container.querySelectorAll('.btn-sign').forEach((btn) => {
+    btn.addEventListener('click', () => onSignPolicy(btn.dataset.policy));
+  });
 }
 
-export function renderPhase4() {
-  const result = calculateFinalScore(state.meters);
+export function renderHistoryPanel() {
+  const container = document.getElementById('panel-riwayat');
+  if (!container) return;
 
-  document.getElementById('final-score-value').textContent = result.finalScore;
-  document.getElementById('final-score-grade').textContent = result.grade;
-  document.getElementById('final-score-title').textContent = result.title;
-  document.getElementById('final-score-note').textContent = result.note;
+  if (state.history.length === 0) {
+    container.innerHTML = `
+      <div class="empty-history">
+        Belum ada catatan keputusan. Tinjau Surat Laporan atau tanda tangani SK Kebijakan untuk memulai arsip jabatan Anda.
+      </div>
+    `;
+    return;
+  }
 
-  const finalMeters = document.getElementById('final-meters-grid');
-  finalMeters.innerHTML = Object.entries(state.meters)
-    .map(([key, val]) => {
-      const status = val < 20 ? 'Krisis (< 20)' : val >= 60 ? 'Terjaga Baik' : 'Moderat';
-      return `
-        <div class="final-meter-box">
-          <span class="muted">${EFFECT_LABELS[key]}</span>
-          <strong>${val} / 100</strong>
-          <small>${status}</small>
-        </div>
-      `;
-    })
-    .join('');
-
-  const highlighted = getHighlightedEthicIds(state);
-  const ethicsGrid = document.getElementById('reflection-ethics-grid');
-  ethicsGrid.innerHTML = state.gameData.ethics.lenses
-    .map((lens) => {
-      const isActive = highlighted.has(lens.id);
-      return `
-        <div class="ethic-card${isActive ? ' highlighted' : ''}">
-          <h4>${lens.title}${isActive ? ' ★' : ''}</h4>
-          <p>${lens.summary}</p>
-        </div>
-      `;
-    })
-    .join('');
-
-  const lawsList = document.getElementById('reflection-laws-list');
-  lawsList.innerHTML = state.gameData.ethics.laws
+  const itemsHtml = [...state.history]
+    .reverse()
     .map(
-      (law) => `
-      <div class="law-item">
-        <strong>${law.title}</strong>
-        <p>${law.detail}</p>
+      (item) => `
+      <li class="history-item">
+        <div class="history-head">
+          <span class="stamp-badge">${item.monthLabel}</span>
+          <strong>${item.title}</strong>
+        </div>
+        <div class="history-choice">Keputusan: ${item.choice}</div>
+        <p class="history-note">${item.note}</p>
+      </li>
+    `
+    )
+    .join('');
+
+  container.innerHTML = `<ul class="history-list">${itemsHtml}</ul>`;
+}
+
+export function renderReflection(onRestart) {
+  const report = buildReflectionReport();
+  const container = document.getElementById('reflection-newspaper');
+  if (!container) return;
+
+  const dimsHtml = report.dimensions
+    .map(
+      (d) => `
+      <div class="news-ethic-box">
+        <div class="news-ethic-head">
+          <strong>${d.name}</strong>
+          <span>${d.score}/100</span>
+        </div>
+        <div class="pixel-bar-track">
+          <div class="pixel-bar-fill" style="width:${d.score}%; background:${d.color};"></div>
+        </div>
+        <p>${d.description}</p>
       </div>
     `
     )
     .join('');
 
-  const solutionsGrid = document.getElementById('reflection-solutions-grid');
-  solutionsGrid.innerHTML = state.gameData.ethics.solutions
+  const moralHtml = report.moralConsequences
+    .map((m) => `<li class="moral-item moral-${m.type}">${m.text}</li>`)
+    .join('');
+
+  const lawsHtml = report.laws
     .map(
-      (sol) => `
-      <div class="solution-card">
-        <h4>${sol.category}</h4>
-        <p>${sol.detail}</p>
+      (l) => `
+      <div class="law-box">
+        <span class="stamp-badge">${l.code}</span>
+        <strong>${l.title}</strong>
+        <p>${l.detail}</p>
       </div>
     `
     )
     .join('');
 
-  updateHud();
+  const logHtml = report.history
+    .slice(0, 12)
+    .map(
+      (h) => `
+      <li><strong>[${h.monthLabel}]</strong> ${h.title} — <em>${h.choice}</em></li>
+    `
+    )
+    .join('');
+
+  container.innerHTML = `
+    <div class="newspaper-masthead">
+      <div class="masthead-top">
+        <span>${report.stamp}</span>
+        <span>BULAN TERAKHIR: ${getMonthLabel()}</span>
+        <span>SKOR ETIKA: ${report.reputation}/100</span>
+      </div>
+      <h2>WARTA BALAI KOTA</h2>
+      <p class="masthead-sub">EDISI KHUSUS EVALUASI ETIKA & TATA KELOLA KEPEMIMPINAN</p>
+    </div>
+
+    <div class="newspaper-hero tone-${report.verdictTone}">
+      <div class="news-photo-wrap">
+        <canvas id="news-photo-canvas" class="news-photo-canvas" width="240" height="104"></canvas>
+        <span class="photo-caption">Foto Dokumentasi Balai Kota · ${getMonthLabel()}</span>
+      </div>
+      <div class="news-headline-col">
+        <span class="archetype-badge">${report.archetypeTitle}</span>
+        <h3>${report.headline}</h3>
+        <p>${report.leadSummary}</p>
+      </div>
+    </div>
+
+    <div class="news-stats-strip">
+      <div class="news-stat"><span>MASA JABATAN</span><strong>${state.month} / ${MAX_MONTHS} BLN</strong></div>
+      <div class="news-stat"><span>KAS KOTA</span><strong>${state.kas} Jt</strong></div>
+      <div class="news-stat"><span>KEPUASAN WARGA</span><strong>${state.trust}%</strong></div>
+      <div class="news-stat"><span>LINGKUNGAN</span><strong>${state.environment}%</strong></div>
+      <div class="news-stat"><span>REPUTASI ETIKA</span><strong>${report.reputation}/100</strong></div>
+    </div>
+
+    <section class="news-section">
+      <h4>1. PROFIL 4 DIMENSI ETIKA KEPEMIMPINAN</h4>
+      <div class="news-ethics-grid">${dimsHtml}</div>
+    </section>
+
+    <section class="news-section">
+      <h4>2. BEDAH KONSEKUENSI MORAL KEBIJAKAN</h4>
+      <ul class="moral-list">${moralHtml}</ul>
+    </section>
+
+    <section class="news-section">
+      <h4>3. RUJUKAN HUKUM & ETIKA PROFESI PUBLIK</h4>
+      <div class="news-laws-grid">${lawsHtml}</div>
+    </section>
+
+    <section class="news-section">
+      <h4>4. ARSIP KEPUTUSAN TERAKHIR</h4>
+      <ul class="news-archive-list">${logHtml || '<li>Tidak ada keputusan tercatat.</li>'}</ul>
+    </section>
+
+    <div class="news-actions">
+      <button type="button" id="btn-restart-term" class="pixel-btn btn-primary btn-lg">MENJABAT LAGI (PERIODE BARU)</button>
+    </div>
+  `;
+
+  drawNewspaperIllustration(document.getElementById('news-photo-canvas'), state);
+  document.getElementById('btn-restart-term').addEventListener('click', onRestart);
 }

@@ -1,129 +1,128 @@
 import { state, resetState } from './state.js';
 import { loadGameData } from './data.js';
-import { togglePolicy, clearPolicies } from './policies.js';
+import { signPolicy } from './policies.js';
 import {
-  selectTool,
-  placeToolAt,
-  clearBoard,
-  syncBoardWithPolicies,
-  getDynamicQuotas,
-  BOARD_TOOLS
-} from './board.js';
+  pickStoryForCurrentMonth,
+  resolveStoryChoice,
+  checkGameOverCondition
+} from './simulation.js';
 import {
   switchScreen,
-  renderPhase1,
-  renderPhase2,
-  renderPhase3,
-  renderPhase4,
-  showToast
+  renderHud,
+  renderAdvisor,
+  renderDeskTabs,
+  renderDistrictInspector,
+  renderReflection,
+  finishTypewriter,
+  showToast,
+  playSfx
 } from './ui.js';
 
-function handleTogglePolicy(policy) {
-  const result = togglePolicy(policy);
-  if (!result.ok) {
-    showToast(result.reason);
+function getDeskHandlers() {
+  return {
+    onChooseStory: handleChooseStory,
+    onSignPolicy: handleSignPolicy
+  };
+}
+
+function startNewTerm() {
+  playSfx('sign');
+  resetState();
+  pickStoryForCurrentMonth();
+  switchScreen('game');
+  renderDistrictInspector();
+  renderAdvisor(true);
+  renderDeskTabs(getDeskHandlers());
+}
+
+function handleSignPolicy(policyId) {
+  const res = signPolicy(policyId);
+  if (!res.ok) {
+    playSfx('bad');
+    showToast(res.reason, 'bad');
     return;
   }
-  renderPhase1(handleTogglePolicy);
+
+  playSfx('sign');
+  showToast(`SK "${res.policy.title}" resmi ditandatangani!`, 'good');
+  renderHud();
+  renderDistrictInspector();
+  renderAdvisor(true);
+
+  const endReason = checkGameOverCondition();
+  if (endReason) {
+    state.gameOver = endReason;
+    playSfx('bad');
+    switchScreen('reflection');
+    renderReflection(startNewTerm);
+    return;
+  }
+
+  renderDeskTabs(getDeskHandlers());
 }
 
-function handleBoardRender() {
-  renderPhase2({
-    onSelectTool: (toolId) => {
-      const quotas = getDynamicQuotas();
-      if (quotas[toolId] === 0) {
-        showToast(`${BOARD_TOOLS[toolId].label} ditiadakan oleh kebijakan Fase 1 Anda.`);
-        return;
-      }
-      selectTool(toolId);
-      handleBoardRender();
-    },
-    onCellClick: (row, col) => {
-      const res = placeToolAt(row, col);
-      if (!res.ok) showToast(res.reason);
-      handleBoardRender();
-    },
-    onCellDrop: (row, col, draggedTool) => {
-      const res = placeToolAt(row, col, draggedTool);
-      if (!res.ok) showToast(res.reason);
-      handleBoardRender();
-    }
-  });
-}
+function handleChooseStory(choiceIndex) {
+  const res = resolveStoryChoice(choiceIndex);
+  if (!res.ok) {
+    playSfx('bad');
+    showToast(res.reason, 'bad');
+    return;
+  }
 
-function handleSimStepChange(stepIndex) {
-  state.simStep = stepIndex;
-  renderPhase3(handleSimStepChange);
+  if (res.ended) {
+    playSfx(res.reason === 'victory' ? 'fanfare' : 'bad');
+    switchScreen('reflection');
+    renderReflection(startNewTerm);
+    return;
+  }
+
+  const goodTurn = res.summary.trustDelta >= 0 && res.summary.envDelta >= 0;
+  playSfx(goodTurn ? 'good' : 'click');
+  renderHud();
+  renderDistrictInspector();
+  renderAdvisor(true);
+  renderDeskTabs(getDeskHandlers());
 }
 
 async function init() {
-  try {
-    state.gameData = await loadGameData();
-  } catch (err) {
-    showToast(err.message);
-    return;
+  state.gameData = await loadGameData();
+
+  switchScreen('title');
+
+  document.getElementById('btn-start-game').addEventListener('click', startNewTerm);
+
+  document.querySelectorAll('.desk-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playSfx('click');
+      state.activeTab = btn.dataset.tab;
+      renderDeskTabs(getDeskHandlers());
+    });
+  });
+
+  document.getElementById('advisor-box').addEventListener('click', () => {
+    finishTypewriter();
+  });
+
+  document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+    state.soundEnabled = !state.soundEnabled;
+    if (state.soundEnabled) playSfx('click');
+    renderHud();
+  });
+
+  const ethicsBtn = document.getElementById('btn-ethics-detail');
+  const ethicsPop = document.getElementById('ethics-popover');
+  if (ethicsBtn && ethicsPop) {
+    ethicsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playSfx('click');
+      ethicsPop.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!ethicsPop.contains(e.target) && e.target !== ethicsBtn) {
+        ethicsPop.classList.add('hidden');
+      }
+    });
   }
-
-  document.getElementById('btn-start-game').addEventListener('click', () => {
-    resetState();
-    switchScreen('phase1');
-    renderPhase1(handleTogglePolicy);
-  });
-
-  document.getElementById('btn-reset-policies').addEventListener('click', () => {
-    clearPolicies();
-    renderPhase1(handleTogglePolicy);
-    showToast('Pilihan kebijakan direset.');
-  });
-
-  document.getElementById('btn-to-phase2').addEventListener('click', () => {
-    if (state.chosenPolicies.length === 0) {
-      showToast('Pilih minimal 1 kebijakan sebelum menata denah.');
-      return;
-    }
-    syncBoardWithPolicies();
-    switchScreen('phase2');
-    handleBoardRender();
-  });
-
-  document.getElementById('btn-back-phase1').addEventListener('click', () => {
-    switchScreen('phase1');
-    renderPhase1(handleTogglePolicy);
-  });
-
-  document.getElementById('btn-clear-board').addEventListener('click', () => {
-    clearBoard();
-    handleBoardRender();
-    showToast('Denah jalan dikosongkan.');
-  });
-
-  document.getElementById('btn-to-phase3').addEventListener('click', () => {
-    if (!state.boardEvaluation.isComplete) {
-      showToast('Tempatkan seluruh kuota objek pada denah terlebih dahulu.');
-      return;
-    }
-    state.simStep = 0;
-    switchScreen('phase3');
-    renderPhase3(handleSimStepChange);
-  });
-
-  document.getElementById('btn-next-sim-step').addEventListener('click', () => {
-    if (state.simStep < 2) {
-      state.simStep++;
-      renderPhase3(handleSimStepChange);
-    }
-  });
-
-  document.getElementById('btn-to-phase4').addEventListener('click', () => {
-    switchScreen('phase4');
-    renderPhase4();
-  });
-
-  document.getElementById('btn-restart-game').addEventListener('click', () => {
-    resetState();
-    switchScreen('phase1');
-    renderPhase1(handleTogglePolicy);
-  });
 }
 
 init();

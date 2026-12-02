@@ -3,227 +3,191 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wali Kota Sehari: Jalur Rezeki</title>
+  <title>Game Simulasi Wali Kota — 16-Bit Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header id="app-header" class="hud hidden">
-    <div class="hud-top">
-      <div class="hud-brand">
-        <span class="badge-phase" id="hud-phase-label">Fase 1</span>
-        <strong>Wali Kota Sehari: Jalur Rezeki</strong>
-      </div>
-      <div class="hud-budget" id="hud-budget-badge">
-        <span>Sisa Anggaran:</span>
-        <strong id="hud-budget-value">6 / 6 Poin</strong>
-      </div>
-    </div>
-    <div class="meters-grid">
-      <div class="meter-card">
-        <div class="meter-head">
-          <span>🚶 Keselamatan Pejalan Kaki</span>
-          <strong id="meter-pedestrian-val">50</strong>
+  <header id="game-hud" class="hud hidden">
+    <div class="hud-inner">
+      <div class="hud-top-row">
+        <div class="hud-brand">
+          <canvas id="icon-calendar" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+          <span id="hud-month" class="hud-month-text">BLN 1/12 · Januari 2026</span>
+          <span id="hud-net-flow" class="hud-net-badge">Arus/Bln: +10 Jt</span>
         </div>
-        <div class="meter-track">
-          <div id="meter-pedestrian-bar" class="meter-fill" style="width: 50%;"></div>
-        </div>
-      </div>
-      <div class="meter-card">
-        <div class="meter-head">
-          <span>🛒 Penghasilan PKL</span>
-          <strong id="meter-vendor-val">50</strong>
-        </div>
-        <div class="meter-track">
-          <div id="meter-vendor-bar" class="meter-fill" style="width: 50%;"></div>
+        <div class="hud-controls">
+          <div class="ethics-pop-anchor">
+            <button type="button" id="btn-ethics-detail" class="pixel-btn btn-mini" title="Lihat 4 Dimensi Etika">
+              Rincian Etika ▾
+            </button>
+            <div id="ethics-popover" class="rpg-box ethics-popover hidden">
+              <div class="popover-title">4 DIMENSI ETIKA</div>
+              <div id="ethics-popover-body"></div>
+            </div>
+          </div>
+          <button type="button" id="btn-toggle-sound" class="pixel-btn btn-mini btn-sound" title="Suara Efek Retro">
+            <canvas id="icon-sound" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+            <span>SFX</span>
+          </button>
         </div>
       </div>
-      <div class="meter-card">
-        <div class="meter-head">
-          <span>🛵 Penghasilan Ojol & Angkot</span>
-          <strong id="meter-driver-val">50</strong>
+
+      <div class="hud-meters">
+        <div class="hud-stat">
+          <div class="stat-head">
+            <span class="stat-label">
+              <canvas id="icon-kas" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+              KAS KOTA
+            </span>
+            <strong id="hud-kas" class="stat-val">100 Jt</strong>
+          </div>
+          <div class="pixel-bar-track">
+            <div id="bar-kas" class="pixel-bar-fill bar-good" style="width: 66%;"></div>
+          </div>
         </div>
-        <div class="meter-track">
-          <div id="meter-driver-bar" class="meter-fill" style="width: 50%;"></div>
+
+        <div class="hud-stat">
+          <div class="stat-head">
+            <span class="stat-label">
+              <canvas id="icon-trust" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+              KEPUASAN WARGA
+            </span>
+            <strong id="hud-trust" class="stat-val">60%</strong>
+          </div>
+          <div class="pixel-bar-track">
+            <div id="bar-trust" class="pixel-bar-fill bar-good" style="width: 60%;"></div>
+          </div>
         </div>
-      </div>
-      <div class="meter-card">
-        <div class="meter-head">
-          <span>🚦 Kelancaran Lalu Lintas</span>
-          <strong id="meter-traffic-val">50</strong>
+
+        <div class="hud-stat">
+          <div class="stat-head">
+            <span class="stat-label">
+              <canvas id="icon-environment" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+              LINGKUNGAN
+            </span>
+            <strong id="hud-env" class="stat-val">65%</strong>
+          </div>
+          <div class="pixel-bar-track">
+            <div id="bar-env" class="pixel-bar-fill bar-good" style="width: 65%;"></div>
+          </div>
         </div>
-        <div class="meter-track">
-          <div id="meter-traffic-bar" class="meter-fill" style="width: 50%;"></div>
+
+        <div class="hud-stat">
+          <div class="stat-head">
+            <span class="stat-label">
+              <canvas id="icon-ethics" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+              REPUTASI ETIKA
+            </span>
+            <strong id="hud-ethics" class="stat-val">50</strong>
+          </div>
+          <div class="pixel-bar-track">
+            <div id="bar-ethics" class="pixel-bar-fill bar-warn" style="width: 50%;"></div>
+          </div>
         </div>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section id="screen-intro" class="screen active">
-      <div class="hero-card">
-        <span class="tag-pill">Simulasi Kebijakan & Etika Ruang Publik</span>
-        <h1>Wali Kota Sehari:<br>Jalur Rezeki</h1>
-        <p class="hero-lead">
-          Anda ditunjuk sebagai <strong>Kepala Dinas Penataan Kota</strong> untuk menata satu koridor padat di depan gerbang kampus dan pasar rakyat. Dengan anggaran terbatas sebesar <strong>6 poin</strong>, setiap keputusan Anda akan menggeser keseimbangan antara hak keselamatan dan hak mencari nafkah.
-        </p>
+  <main class="main-wrap">
+    <!-- 1. LAYAR JUDUL RETRO -->
+    <section id="screen-title" class="screen active">
+      <div class="title-stage rpg-box">
+        <div class="title-banner-tag">EDISI 16-BIT · ETIKA PROFESI & TATA KOTA</div>
+        <h1>GAME SIMULASI<br>WALI KOTA</h1>
+        <p class="title-subtitle">Jalur Rezeki & Dilema Ruang Publik (12 Bulan Masa Jabatan)</p>
 
-        <div class="stakeholder-preview">
-          <div class="stake-item">
-            <span class="stake-icon">🚶</span>
-            <h3>Pejalan Kaki</h3>
-            <p>Membutuhkan trotoar yang aman dan tersambung tanpa harus turun ke aspal jalan raya.</p>
-          </div>
-          <div class="stake-item">
-            <span class="stake-icon">🛒</span>
-            <h3>Pedagang Kaki Lima</h3>
-            <p>Bergantung pada arus keramaian harian untuk menutup modal dan kebutuhan keluarga.</p>
-          </div>
-          <div class="stake-item">
-            <span class="stake-icon">🛵</span>
-            <h3>Ojol & Angkot</h3>
-            <p>Memerlukan titik naik-turun penumpang yang dekat namun tidak mengunci arus jalan.</p>
-          </div>
+        <div class="title-canvas-frame">
+          <canvas id="title-canvas" class="pixel-canvas" width="320" height="148"></canvas>
         </div>
 
-        <div class="intro-rules">
-          <p><strong>Prinsip Simulasi:</strong> Tidak ada solusi sempurna yang memuaskan semua pihak sekaligus. Jika salah satu indikator jatuh di bawah angka <strong>20</strong>, krisis lapangan akan terjadi dan mengurangi skor akhir Anda.</p>
+        <div class="title-brief rpg-paper">
+          <p>
+            Pimpin Balai Kota selama <strong>12 Bulan</strong>! Kelola <strong>Kas Kota</strong>, lindungi hak pejalan kaki & pekerja informal, jaga <strong>Lingkungan</strong>, serta tegakkan <strong>Etika Publik</strong>. Awas: Kas habis berarti <em>Bangkrut</em>, dan Kepercayaan Warga nol berarti <em>Dimakzulkan</em>!
+          </p>
         </div>
 
-        <button id="btn-start-game" class="btn btn-primary btn-lg">Mulai Bertugas</button>
-      </div>
-    </section>
-
-    <section id="screen-phase1" class="screen">
-      <div class="section-header">
-        <div>
-          <h2>Fase 1: Pilih Paket Kebijakan</h2>
-          <p>Pilih minimal <strong>1 kebijakan</strong> (maksimal 6 poin anggaran). Pilihan di fase ini akan membentuk zona dan kuota penataan denah di fase berikutnya.</p>
-        </div>
-        <div class="action-group">
-          <button id="btn-reset-policies" class="btn btn-secondary">Reset Pilihan</button>
-          <button id="btn-to-phase2" class="btn btn-primary" disabled>Lanjut ke Tata Denah →</button>
-        </div>
-      </div>
-
-      <div id="policy-grid" class="policy-grid"></div>
-
-      <div class="summary-bar">
-        <span>Kebijakan terpilih:</span>
-        <div id="selected-policy-summary" class="chip-list">
-          <span class="muted">Pilih minimal 1 kebijakan untuk melanjutkan</span>
+        <div class="title-cta">
+          <button type="button" id="btn-start-game" class="pixel-btn btn-primary btn-lg">
+            ▶ MULAI MENJABAT
+          </button>
         </div>
       </div>
     </section>
 
-    <section id="screen-phase2" class="screen">
-      <div class="section-header">
-        <div>
-          <h2>Fase 2: Tata Denah Ruas Jalan</h2>
-          <p>Pasang pembatas trotoar, lapak PKL, dan titik ojol sesuai kuota kebijakan Anda. Klik (atau seret) ke petak jalan yang tersedia.</p>
-        </div>
-        <div class="action-group">
-          <button id="btn-back-phase1" class="btn btn-secondary">← Ubah Kebijakan</button>
-          <button id="btn-clear-board" class="btn btn-secondary">Kosongkan Denah</button>
-          <button id="btn-to-phase3" class="btn btn-primary" disabled>Jalankan Simulasi 1 Hari →</button>
-        </div>
-      </div>
-
-      <div class="board-workspace">
-        <div class="board-main">
-          <div id="tool-palette" class="tool-palette"></div>
-
-          <div class="road-legend">
-            <span>🏛️ Zona khusus dari kebijakan Fase 1 ditandai garis berwarna di peta</span>
-            <span>📍 Klik ulang petak terisi untuk melepas objek</span>
+    <!-- 2. WORKSPACE UTAMA: PAPAN KOTA + MEJA KERJA WALI KOTA -->
+    <section id="screen-game" class="screen">
+      <div class="workspace-grid">
+        <!-- PAPAN KOTA (TENGAH / ATAS-KIRI) -->
+        <div class="board-column">
+          <div class="rpg-box board-panel">
+            <div class="panel-title-bar">
+              <span>PAPAN KOTA · KORIDOR UTAMA</span>
+              <small>Klik distrik pada peta untuk inspeksi</small>
+            </div>
+            <div class="board-canvas-wrap">
+              <canvas id="city-board-canvas" class="pixel-canvas" width="480" height="264"></canvas>
+            </div>
+            <div class="district-inspector">
+              <strong id="inspector-title">DISTRIK: BALAI KOTA & ALUN-ALUN</strong>
+              <p id="inspector-desc">Pusat pemerintahan kota. Jaga kepercayaan warga agar alun-alun tetap kondusif.</p>
+            </div>
           </div>
 
-          <div id="board-grid" class="board-grid"></div>
+          <!-- DIALOG PENASIHAT KOTA -->
+          <div id="advisor-box" class="rpg-dialog advisor-box" title="Klik untuk percepat teks">
+            <div class="advisor-portrait-wrap">
+              <canvas id="advisor-portrait" class="pixel-portrait" width="32" height="32"></canvas>
+            </div>
+            <div class="advisor-content">
+              <div class="advisor-top">
+                <strong id="advisor-speaker">Bu Arini · Penasihat Kota</strong>
+                <span class="click-hint">[Klik lewati ketikan]</span>
+              </div>
+              <p id="advisor-text" class="advisor-text"></p>
+            </div>
+          </div>
         </div>
 
-        <aside class="board-sidebar">
-          <h3>Evaluasi Tata Ruang</h3>
-          <p class="sidebar-sub">Dampak langsung penempatan objek terhadap keempat indikator:</p>
-          <ul id="board-feedback-list" class="feedback-list"></ul>
+        <!-- MEJA KERJA WALI KOTA (KANAN / BAWAH) -->
+        <aside class="desk-column">
+          <div class="rpg-box desk-panel">
+            <div class="panel-title-bar">
+              <span>MEJA KERJA WALI KOTA</span>
+              <small>Kelola Surat & SK</small>
+            </div>
+
+            <div class="desk-tabs" role="tablist">
+              <button type="button" class="pixel-btn desk-tab active" data-tab="surat" role="tab">
+                ✉ SURAT LAPORAN
+              </button>
+              <button type="button" class="pixel-btn desk-tab" data-tab="kebijakan" role="tab">
+                📜 DOKUMEN SK
+              </button>
+              <button type="button" class="pixel-btn desk-tab" data-tab="riwayat" role="tab">
+                🗂 ARSIP
+              </button>
+            </div>
+
+            <div class="desk-body">
+              <div id="panel-surat" class="desk-tab-panel"></div>
+              <div id="panel-kebijakan" class="desk-tab-panel hidden"></div>
+              <div id="panel-riwayat" class="desk-tab-panel hidden"></div>
+            </div>
+          </div>
         </aside>
       </div>
     </section>
 
-    <section id="screen-phase3" class="screen">
-      <div class="section-header">
-        <div>
-          <h2>Fase 3: Simulasi Lapangan Satu Hari</h2>
-          <p>Amati kondisi langsung di peta ruas jalan rancangan Anda dari pagi hingga sore hari.</p>
-        </div>
-        <div class="action-group">
-          <button id="btn-next-sim-step" class="btn btn-secondary">Lanjut Waktu Berikutnya ⏭</button>
-          <button id="btn-to-phase4" class="btn btn-primary hidden">Lihat Refleksi Etika →</button>
-        </div>
-      </div>
-
-      <div id="sim-time-tabs" class="time-tabs"></div>
-
-      <div class="sim-stage-card">
-        <div class="sim-stage-header">
-          <h3 id="sim-stage-title">Pagi (07.00 – 09.00 WIB)</h3>
-          <span id="sim-stage-badge" class="tag-pill">Jam Sibuk Masuk</span>
-        </div>
-        <p id="sim-stage-desc" class="sim-desc"></p>
-
-        <div id="sim-visual-track" class="sim-map-wrapper"></div>
-
-        <div class="sim-events-box">
-          <h4>Catatan Kejadian Lapangan</h4>
-          <ul id="sim-events-list" class="event-log-list"></ul>
-        </div>
-      </div>
-
-      <div class="stories-section">
-        <div class="stories-head">
-          <h3>Suara Pemangku Kepentingan</h3>
-          <span class="reconstruct-badge">Rekonstruksi Berbasis Observasi Lapangan & Laporan Kebijakan</span>
-        </div>
-        <div id="sim-stories-grid" class="stories-grid"></div>
-      </div>
-    </section>
-
-    <section id="screen-phase4" class="screen">
-      <div class="score-banner">
-        <div class="score-circle">
-          <span class="score-label">Skor Akhir</span>
-          <strong id="final-score-value">0</strong>
-        </div>
-        <div class="score-info">
-          <span id="final-score-grade" class="tag-pill">Evaluasi Kebijakan</span>
-          <h2 id="final-score-title">Hasil Tata Kelola Koridor</h2>
-          <p id="final-score-note"></p>
-        </div>
-        <div>
-          <button id="btn-restart-game" class="btn btn-primary">Main Ulang Strategi</button>
-        </div>
-      </div>
-
-      <div id="final-meters-grid" class="final-meters-grid"></div>
-
-      <div class="reflection-block">
-        <h3>1. Tinjauan Kerangka Analisis Etika</h3>
-        <p class="block-sub">Bagaimana keputusan kebijakan dan tata ruang Anda dibaca melalui lima lensa etika profesi dan kebijakan publik:</p>
-        <div id="reflection-ethics-grid" class="ethics-grid"></div>
-      </div>
-
-      <div class="reflection-block">
-        <h3>2. Dasar Aturan & Regulasi Terkait</h3>
-        <p class="block-sub">Rujukan peraturan perundang-undangan yang mengatur hak pengguna jalan, angkutan daring, dan penataan PKL:</p>
-        <div id="reflection-laws-list" class="laws-list"></div>
-      </div>
-
-      <div class="reflection-block">
-        <h3>3. Rekomendasi Solusi Terpadu (Aturan, Tata Ruang, Teknologi & Perilaku)</h3>
-        <div id="reflection-solutions-grid" class="solutions-grid"></div>
-      </div>
+    <!-- 3. LAYAR REFLEKSI AKHIR (SURAT KABAR PIXEL ART) -->
+    <section id="screen-reflection" class="screen">
+      <div id="reflection-newspaper" class="newspaper-sheet"></div>
     </section>
   </main>
 
-  <div id="toast-container" class="toast-container"></div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script type="module" src="js/main.js"></script>
 </body>
