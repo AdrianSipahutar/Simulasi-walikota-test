@@ -1,0 +1,102 @@
+{
+  "dimensions": [
+    {
+      "id": "utilitarian",
+      "name": "Utilitarianisme",
+      "short": "Manfaat Kolektif",
+      "icon": "scale",
+      "color": "#41a6f6",
+      "description": "Menilai kebijakan dari seberapa besar manfaat bersih bagi mayoritas warga kota—kelancaran ekonomi, akses layanan, dan efisiensi anggaran publik."
+    },
+    {
+      "id": "justice",
+      "name": "Keadilan Sosial",
+      "short": "Hak Kelompok Rentan",
+      "icon": "heart",
+      "color": "#ef7d57",
+      "description": "Memastikan beban penataan kota tidak menimpa pekerja informal (PKL, ojol, angkot), lansia, dan warga prasejahtera tanpa solusi yang manusiawi."
+    },
+    {
+      "id": "transparency",
+      "name": "Transparansi",
+      "short": "Akuntabilitas Publik",
+      "icon": "eye",
+      "color": "#ffcd75",
+      "description": "Keterbukaan anggaran APBD, proses tender yang jujur, partisipasi warga, serta keberanian menolak praktik lobi atau jalan pintas tertutup."
+    },
+    {
+      "id": "sustainability",
+      "name": "Keberlanjutan",
+      "short": "Ekologi Jangka Panjang",
+      "icon": "leaf",
+      "color": "#38b764",
+      "description": "Menjaga daya dukung lingkungan, kualitas udara, ruang terbuka hijau, dan warisan kota sehat bagi generasi mendatang."
+    }
+  ],
+  "archetypes": [
+    {
+      "id": "visionary",
+      "title": "Wali Kota Visioner Berkelanjutan",
+      "minAvg": 68,
+      "minLowest": 50,
+      "headline": "KOTA HARMONIS! WALI KOTA SUKSES PADUKAN EKONOMI, KEADILAN, & EKOLOGI",
+      "summary": "Kepemimpinan Anda menyeimbangkan hak pejalan kaki, penghidupan pekerja informal, transparansi anggaran, dan kelestarian lingkungan tanpa menumpuk utang moral."
+    },
+    {
+      "id": "people_champion",
+      "title": "Pembela Keadilan Rakyat",
+      "focusDim": "justice",
+      "headline": "WAJAH HUMANIS BALAI KOTA: WARGA KECIL & PEJALAN KAKI DILINDUNGI",
+      "summary": "Anda konsisten menolak penggusuran sepihak dan berpihak pada kelompok rentan, meski sesekali harus merogoh kas kota lebih dalam."
+    },
+    {
+      "id": "green_guardian",
+      "title": "Penjaga Ekologi Perkotaan",
+      "focusDim": "sustainability",
+      "headline": "LANGIT BIRU KEMBALI! KORIDOR HIJAU JADI WARISAN UTAMA JABATAN",
+      "summary": "Kebijakan Anda memprioritaskan udara bersih, pengolahan limbah, dan ruang hijau di atas ekspansi industri berisiko."
+    },
+    {
+      "id": "clean_reformer",
+      "title": "Reformis Birokrasi Bersih",
+      "focusDim": "transparency",
+      "headline": "APBD DIBUKA KE PUBLIK: ERA TATA KELOLA TRANSPARAN DIMULAI",
+      "summary": "Anda menanamkan standar integritas tinggi melalui audit terbuka, e-katalog, dan penolakan terhadap gratifikasi maupun proyek siluman."
+    },
+    {
+      "id": "technocrat",
+      "title": "Teknokrat Pragmatis Utilitarian",
+      "focusDim": "utilitarian",
+      "headline": "KAS KOTA SURPLUS & LALU LINTAS LANCAR, NAMUN KOMPROMI SOSIAL DISOROT",
+      "summary": "Efisiensi fiskal dan kelancaran koridor menjadi prioritas utama Anda, kadang dengan mengorbankan kenyamanan atau suara minoritas."
+    },
+    {
+      "id": "balanced_pragmatist",
+      "title": "Pemimpin Kompromi Seimbang",
+      "headline": "12 BULAN PENUH DINAMIKA: KOTA BERTAHAN DI TENGAH DILEMA ETIKA",
+      "summary": "Anda menavigasi benturan kepentingan dengan kompromi situasional. Kota tetap berjalan stabil, meski beberapa isu struktural masih menyisakan pekerjaan rumah."
+    }
+  ],
+  "laws": [
+    {
+      "code": "UU No. 22 / 2009",
+      "title": "Lalu Lintas & Angkutan Jalan (Pasal 45, 106, 131, 275)",
+      "detail": "Menjamin hak pejalan kaki atas trotoar yang aman dan tidak terhalang, serta mewajibkan pengemudi mengutamakan keselamatan pengguna jalan rentan."
+    },
+    {
+      "code": "Permenhub No. 12 / 2019",
+      "title": "Pelindungan Pengguna & Pengemudi Ojek Daring",
+      "detail": "Mengatur keselamatan operasional angkutan roda dua berbasis aplikasi, termasuk ketertiban titik naik-turun penumpang di koridor padat."
+    },
+    {
+      "code": "Perda Penataan PKL",
+      "title": "Penataan & Pembinaan Pedagang Kaki Lima (Zona Binaan)",
+      "detail": "Penertiban ruang publik wajib membedakan zona larangan, zona bersyarat, dan lokasi binaan agar hak nafkah warga kecil tetap terlindungi."
+    },
+    {
+      "code": "UU No. 32 / 2009 & UU KIP",
+      "title": "Perlindungan Lingkungan Hidup & Keterbukaan Informasi Publik",
+      "detail": "Setiap izin usaha wajib mematuhi baku mutu limbah dan Amdal, sementara anggaran daerah wajib dapat diakses warga secara transparan."
+    }
+  ]
+}

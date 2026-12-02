@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Simulasi Wali Kota — 16-Bit Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="game-hud" class="hud hidden">
+    <div class="hud-inner">
+      <div class="hud-top-row">
+        <div class="hud-brand">
+          <canvas id="icon-calendar" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+          <span id="hud-month" class="hud-month-text">BLN 1/12 · Januari 2026</span>
+          <span id="hud-net-flow" class="hud-net-badge">Arus/Bln: +10 Jt</span>
+        </div>
+        <div class="hud-controls">
+          <div class="ethics-pop-anchor">
+            <button type="button" id="btn-ethics-detail" class="pixel-btn btn-mini" title="Lihat 4 Dimensi Etika">
+              Rincian Etika ▾
+            </button>
+            <div id="ethics-popover" class="rpg-box ethics-popover hidden">
+              <div class="popover-title">4 DIMENSI ETIKA</div>
+              <div id="ethics-popover-body"></div>
+            </div>
+          </div>
+          <button type="button" id="btn-toggle-sound" class="pixel-btn btn-mini btn-sound" title="Suara Efek Retro">
+            <canvas id="icon-sound" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+            <span>SFX</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="hud-stat">
+          <div class="stat-head">
+            <span class="stat-label">
+              <canvas id="icon-kas" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+              KAS KOTA
+            </span>
+            <strong id="hud-kas" class="stat-val">100 Jt</strong>
+          </div>
+          <div class="pixel-bar-track">
+            <div id="bar-kas" class="pixel-bar-fill bar-good" style="width: 66%;"></div>
+          </div>
+        </div>
+
+        <div class="hud-stat">
+          <div class="stat-head">
+            <span class="stat-label">
+              <canvas id="icon-trust" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+              KEPUASAN WARGA
+            </span>
+            <strong id="hud-trust" class="stat-val">60%</strong>
+          </div>
+          <div class="pixel-bar-track">
+            <div id="bar-trust" class="pixel-bar-fill bar-good" style="width: 60%;"></div>
+          </div>
+        </div>
+
+        <div class="hud-stat">
+          <div class="stat-head">
+            <span class="stat-label">
+              <canvas id="icon-environment" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+              LINGKUNGAN
+            </span>
+            <strong id="hud-env" class="stat-val">65%</strong>
+          </div>
+          <div class="pixel-bar-track">
+            <div id="bar-env" class="pixel-bar-fill bar-good" style="width: 65%;"></div>
+          </div>
+        </div>
+
+        <div class="hud-stat">
+          <div class="stat-head">
+            <span class="stat-label">
+              <canvas id="icon-ethics" class="hud-icon" width="16" height="16" aria-hidden="true"></canvas>
+              REPUTASI ETIKA
+            </span>
+            <strong id="hud-ethics" class="stat-val">50</strong>
+          </div>
+          <div class="pixel-bar-track">
+            <div id="bar-ethics" class="pixel-bar-fill bar-warn" style="width: 50%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- 1. LAYAR JUDUL RETRO -->
+    <section id="screen-title" class="screen active">
+      <div class="title-stage rpg-box">
+        <div class="title-banner-tag">EDISI 16-BIT · ETIKA PROFESI & TATA KOTA</div>
+        <h1>GAME SIMULASI<br>WALI KOTA</h1>
+        <p class="title-subtitle">Jalur Rezeki & Dilema Ruang Publik (12 Bulan Masa Jabatan)</p>
+
+        <div class="title-canvas-frame">
+          <canvas id="title-canvas" class="pixel-canvas" width="320" height="148"></canvas>
+        </div>
+
+        <div class="title-brief rpg-paper">
+          <p>
+            Pimpin Balai Kota selama <strong>12 Bulan</strong>! Kelola <strong>Kas Kota</strong>, lindungi hak pejalan kaki & pekerja informal, jaga <strong>Lingkungan</strong>, serta tegakkan <strong>Etika Publik</strong>. Awas: Kas habis berarti <em>Bangkrut</em>, dan Kepercayaan Warga nol berarti <em>Dimakzulkan</em>!
+          </p>
+        </div>
+
+        <div class="title-cta">
+          <button type="button" id="btn-start-game" class="pixel-btn btn-primary btn-lg">
+            ▶ MULAI MENJABAT
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. WORKSPACE UTAMA: PAPAN KOTA + MEJA KERJA WALI KOTA -->
+    <section id="screen-game" class="screen">
+      <div class="workspace-grid">
+        <!-- PAPAN KOTA (TENGAH / ATAS-KIRI) -->
+        <div class="board-column">
+          <div class="rpg-box board-panel">
+            <div class="panel-title-bar">
+              <span>PAPAN KOTA · KORIDOR UTAMA</span>
+              <small>Klik distrik pada peta untuk inspeksi</small>
+            </div>
+            <div class="board-canvas-wrap">
+              <canvas id="city-board-canvas" class="pixel-canvas" width="480" height="264"></canvas>
+            </div>
+            <div class="district-inspector">
+              <strong id="inspector-title">DISTRIK: BALAI KOTA & ALUN-ALUN</strong>
+              <p id="inspector-desc">Pusat pemerintahan kota. Jaga kepercayaan warga agar alun-alun tetap kondusif.</p>
+            </div>
+          </div>
+
+          <!-- DIALOG PENASIHAT KOTA -->
+          <div id="advisor-box" class="rpg-dialog advisor-box" title="Klik untuk percepat teks">
+            <div class="advisor-portrait-wrap">
+              <canvas id="advisor-portrait" class="pixel-portrait" width="32" height="32"></canvas>
+            </div>
+            <div class="advisor-content">
+              <div class="advisor-top">
+                <strong id="advisor-speaker">Bu Arini · Penasihat Kota</strong>
+                <span class="click-hint">[Klik lewati ketikan]</span>
+              </div>
+              <p id="advisor-text" class="advisor-text"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- MEJA KERJA WALI KOTA (KANAN / BAWAH) -->
+        <aside class="desk-column">
+          <div class="rpg-box desk-panel">
+            <div class="panel-title-bar">
+              <span>MEJA KERJA WALI KOTA</span>
+              <small>Kelola Surat & SK</small>
+            </div>
+
+            <div class="desk-tabs" role="tablist">
+              <button type="button" class="pixel-btn desk-tab active" data-tab="surat" role="tab">
+                ✉ SURAT LAPORAN
+              </button>
+              <button type="button" class="pixel-btn desk-tab" data-tab="kebijakan" role="tab">
+                📜 DOKUMEN SK
+              </button>
+              <button type="button" class="pixel-btn desk-tab" data-tab="riwayat" role="tab">
+                🗂 ARSIP
+              </button>
+            </div>
+
+            <div class="desk-body">
+              <div id="panel-surat" class="desk-tab-panel"></div>
+              <div id="panel-kebijakan" class="desk-tab-panel hidden"></div>
+              <div id="panel-riwayat" class="desk-tab-panel hidden"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. LAYAR REFLEKSI AKHIR (SURAT KABAR PIXEL ART) -->
+    <section id="screen-reflection" class="screen">
+      <div id="reflection-newspaper" class="newspaper-sheet"></div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
