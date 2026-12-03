@@ -109,6 +109,28 @@ async function init() {
     renderHud();
   });
 
+  const hud = document.getElementById('game-hud');
+  const hudToggleBtn = document.getElementById('btn-hud-toggle');
+  if (hud && hudToggleBtn) {
+    const setHudOpen = (open) => {
+      hud.classList.toggle('hud-open', open);
+      hudToggleBtn.setAttribute('aria-expanded', String(open));
+      hudToggleBtn.textContent = open ? 'TUTUP ▲' : 'STATUS ▾';
+    };
+
+    hudToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playSfx('click');
+      setHudOpen(!hud.classList.contains('hud-open'));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (hud.classList.contains('hud-open') && !hud.contains(e.target)) {
+        setHudOpen(false);
+      }
+    });
+  }
+
   const ethicsBtn = document.getElementById('btn-ethics-detail');
   const ethicsPop = document.getElementById('ethics-popover');
   if (ethicsBtn && ethicsPop) {

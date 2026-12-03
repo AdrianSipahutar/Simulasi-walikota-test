@@ -137,6 +137,10 @@ export function initHudIcons() {
   drawHudIcon(document.getElementById('icon-trust'), 'trust');
   drawHudIcon(document.getElementById('icon-environment'), 'environment');
   drawHudIcon(document.getElementById('icon-ethics'), 'ethics');
+  drawHudIcon(document.getElementById('mini-icon-kas'), 'kas');
+  drawHudIcon(document.getElementById('mini-icon-trust'), 'trust');
+  drawHudIcon(document.getElementById('mini-icon-env'), 'environment');
+  drawHudIcon(document.getElementById('mini-icon-ethics'), 'ethics');
   drawHudIcon(
     document.getElementById('icon-sound'),
     state.soundEnabled ? 'sound_on' : 'sound_off'
@@ -157,6 +161,18 @@ function setBarState(barEl, value) {
   }
 }
 
+function setMiniState(wrapEl, pct) {
+  if (!wrapEl) return;
+  wrapEl.classList.remove('mini-good', 'mini-warn', 'mini-bad');
+  if (pct < 30) {
+    wrapEl.classList.add('mini-bad');
+  } else if (pct < 55) {
+    wrapEl.classList.add('mini-warn');
+  } else {
+    wrapEl.classList.add('mini-good');
+  }
+}
+
 export function renderHud() {
   const monthEl = document.getElementById('hud-month');
   const kasEl = document.getElementById('hud-kas');
@@ -164,6 +180,7 @@ export function renderHud() {
   const envEl = document.getElementById('hud-env');
   const ethicsEl = document.getElementById('hud-ethics');
   const netEl = document.getElementById('hud-net-flow');
+  const netMobileEl = document.getElementById('hud-net-flow-mobile');
 
   if (monthEl) monthEl.textContent = `BLN ${state.month}/${MAX_MONTHS} · ${getMonthLabel()}`;
   if (kasEl) kasEl.textContent = `${state.kas} Jt`;
@@ -173,13 +190,30 @@ export function renderHud() {
   const rep = getEthicsReputation();
   if (ethicsEl) ethicsEl.textContent = `${rep}`;
 
-  if (netEl) {
+  const miniKas = document.getElementById('mini-kas');
+  const miniTrust = document.getElementById('mini-trust');
+  const miniEnv = document.getElementById('mini-env');
+  const miniEthics = document.getElementById('mini-ethics');
+  if (miniKas) miniKas.textContent = `${state.kas}Jt`;
+  if (miniTrust) miniTrust.textContent = `${state.trust}%`;
+  if (miniEnv) miniEnv.textContent = `${state.environment}%`;
+  if (miniEthics) miniEthics.textContent = `${rep}`;
+
+  const kasPct = Math.min(100, (state.kas / 150) * 100);
+  setMiniState(document.getElementById('mini-wrap-kas'), kasPct);
+  setMiniState(document.getElementById('mini-wrap-trust'), state.trust);
+  setMiniState(document.getElementById('mini-wrap-env'), state.environment);
+  setMiniState(document.getElementById('mini-wrap-ethics'), rep);
+
+  if (netEl || netMobileEl) {
     const rec = getMonthlyPolicyRecurring();
     const totalNet = 10 + rec.netKas;
-    netEl.textContent = `Arus/Bln: ${totalNet >= 0 ? '+' : ''}${totalNet} Jt`;
+    const flowText = `Arus/Bln: ${totalNet >= 0 ? '+' : ''}${totalNet} Jt`;
+    if (netEl) netEl.textContent = flowText;
+    if (netMobileEl) netMobileEl.textContent = flowText;
   }
 
-  setBarState(document.getElementById('bar-kas'), Math.min(100, (state.kas / 150) * 100));
+  setBarState(document.getElementById('bar-kas'), kasPct);
   setBarState(document.getElementById('bar-trust'), state.trust);
   setBarState(document.getElementById('bar-env'), state.environment);
   setBarState(document.getElementById('bar-ethics'), rep);
@@ -218,8 +252,14 @@ export function switchScreen(screenName) {
   if (target) target.classList.add('active');
 
   const hud = document.getElementById('game-hud');
+  const hudToggleBtn = document.getElementById('btn-hud-toggle');
   if (hud) {
     hud.classList.toggle('hidden', screenName === 'title');
+    hud.classList.remove('hud-open');
+  }
+  if (hudToggleBtn) {
+    hudToggleBtn.setAttribute('aria-expanded', 'false');
+    hudToggleBtn.textContent = 'STATUS ▾';
   }
 
   if (screenName === 'title') {
