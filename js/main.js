@@ -109,7 +109,6 @@ async function init() {
     renderHud();
   });
 
-<<<<<<< HEAD
   const hud = document.getElementById('game-hud');
   const hudToggleBtn = document.getElementById('btn-hud-toggle');
   if (hud && hudToggleBtn) {
@@ -132,8 +131,6 @@ async function init() {
     });
   }
 
-=======
->>>>>>> 99ed66f33a54b778a27c79569e9ed9dbda0e14f4
   const ethicsBtn = document.getElementById('btn-ethics-detail');
   const ethicsPop = document.getElementById('ethics-popover');
   if (ethicsBtn && ethicsPop) {
