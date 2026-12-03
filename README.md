@@ -1,6 +1,6 @@
-# Game Simulasi Wali Kota (16-Bit Retro Edition)
+# Game Simulasi Wali Kota 
 
-Game web statis simulasi kepemimpinan kota dan etika profesi publik berbasis **HTML5, CSS3, dan Vanilla JavaScript (ES6 Modules)** tanpa framework eksternal. Siap dijalankan langsung secara statis (termasuk GitHub Pages maupun mode `file://`).
+Game web statis simulasi kepemimpinan kota dan etika profesi berbasis **HTML5, CSS3, dan Vanilla JavaScript (ES6 Modules)**, statis, tanpa framework eksternal. 
 
 ## Alur Permainan
 1. **Layar Judul Retro:** Balai kota pixel art animasi dengan tombol `MULAI MENJABAT`.
